@@ -1,0 +1,5 @@
+# 배포용 웹 앱 파일만 올립니다. 미리보기 스크린샷·임시 파일은 제외.
+preview*.png
+scratch/
+*.zip
+.DS_Store
