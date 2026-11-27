@@ -1,5 +1,9 @@
 # 감성약국 직원 포털 (프로토타입 v0.7)
 
+**웹 주소 (GitHub Pages): https://angelsanho-cpu.github.io/gamsung-portal/**
+폰에서 열고 브라우저 메뉴의 `홈 화면에 추가`를 누르면 `감성약국` 앱처럼 설치됩니다. (저장소: https://github.com/angelsanho-cpu/gamsung-portal)
+`main` 브랜치에 push하면 1분 안에 위 주소에 자동 반영됩니다.
+
 약국 카운터 PC · 조제실 PC · 개인 폰에서 바로 열어 쓰는 사내 포털입니다.
 `index.html` **한 파일**로 화면이 동작하며(외부 라이브러리·인터넷 연결 없음), 데이터는 브라우저 `localStorage`에 저장됩니다.
 v0.6부터 **PWA**로 설치할 수 있어 안드로이드 폰 홈 화면에 `감성약국` 아이콘이 생기고, 주소창 없이 앱처럼 열립니다.
