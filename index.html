@@ -794,6 +794,39 @@ button{font-family:inherit}
 .order-edit-card .form-actions .btn{flex:1 1 auto}
 .order-edit-card .form-actions .btn.oe-del-btn{flex:0 0 auto;margin-right:auto;padding:0 14px;font-weight:800}
 
+/* ===== 전달사항 꾹 눌러 수정·삭제 + 날짜 탭 (v0.8.6) ===== */
+.notice{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.notice button,.notice input,.notice a{-webkit-user-select:auto;user-select:auto}
+.notice.is-pressing{
+  background:#fff7e8;border-left-color:#f0c97a;
+  box-shadow:0 8px 22px rgba(168,101,8,.16);transform:none;
+}
+.notice.is-pressing .notice-title{color:#8a5306}
+.notice-edit-card{max-width:420px}
+.notice-edit-card .field{margin-bottom:10px}
+.notice-edit-card .field > span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.notice-edit-card .field > span em{font-style:normal;font-size:11px;font-weight:600;color:#9aaba5}
+.notice-edit-card .grid-2{margin-bottom:10px}
+.notice-edit-card .chip-pick{gap:4px;flex-wrap:wrap}
+.notice-edit-card .chip-pick .pick{flex:1 1 auto;min-height:40px;padding:0 7px;font-size:12px;white-space:nowrap}
+.notice-edit-card textarea{min-height:96px;resize:vertical;line-height:1.6}
+.notice-edit-card .form-actions{
+  margin-top:12px;position:sticky;bottom:-22px;z-index:2;
+  background:#fff;padding:10px 0 0;box-shadow:0 -10px 14px -12px rgba(16,40,34,.3);
+}
+.notice-edit-card .form-actions .btn{flex:1 1 auto}
+.notice-edit-card .form-actions .btn.oe-del-btn{flex:0 0 auto;margin-right:auto;padding:0 14px;font-weight:800}
+.notice-edit-card .check-row{padding-top:20px}
+@media (max-width:640px){
+  .notice-edit-card{padding:18px}
+  .notice-edit-card .chip-pick .pick{flex:1 1 auto;font-size:11.5px;padding:0 6px;min-height:38px}
+  .notice-edit-card .grid-2{grid-template-columns:1fr;gap:0}
+  .notice-edit-card .check-row{padding-top:0;height:auto;margin-bottom:10px}
+  .notice-edit-card textarea{min-height:88px}
+  .notice-edit-card .form-actions{bottom:-18px;padding-top:9px}
+  .notice-edit-card .photo-thumb{width:84px;height:84px}
+}
+
 .ord-body .empty{border:0;border-radius:0;background:#fff;padding:30px 16px}
 
 @media (max-width:900px){
@@ -1386,7 +1419,7 @@ body.cash-active .mobile-tally{display:flex}
       <div class="page-head">
         <div>
           <h2>공지 · 전달 게시판</h2>
-          <p class="sub">읽은 글은 [확인 완료]를 눌러 주세요. 끝난 일은 [해결/완료]로 표시하면 목록에서 한눈에 구분됩니다.</p>
+          <p class="sub">읽은 글은 [확인 완료]를 눌러 주세요. 끝난 일은 [해결/완료]로 표시하면 목록에서 한눈에 구분됩니다. <b>날짜 탭</b>으로 하루치만 모아 보고, 카드를 <b>꾹 누르면</b> 수정·삭제할 수 있습니다.</p>
         </div>
         <button type="button" class="btn primary" id="btnNew">✏️ 새 글 쓰기</button>
       </div>
@@ -1397,6 +1430,24 @@ body.cash-active .mobile-tally{display:flex}
           <input type="text" id="meInput" maxlength="12" placeholder="예: 산호" autocomplete="off">
         </label>
         <div class="board-stats" id="boardStats"></div>
+      </div>
+
+      <!-- 날짜별 탭 바 : 전체 | 11/28 (토) · 오늘 | 11/27 (금) … | ＋ 날짜 추가/이동 -->
+      <div class="date-bar">
+        <div class="date-tabs" id="noticeDateTabs" role="tablist" aria-label="전달사항 날짜별 탭"></div>
+        <div class="date-jump" id="noticeDateJump" hidden>
+          <p class="dj-title">📅 날짜 탭 열기 · 이동</p>
+          <div class="dj-quick">
+            <button type="button" data-njump="1">내일</button>
+            <button type="button" data-njump="0">오늘</button>
+            <button type="button" data-njump="-1">어제</button>
+          </div>
+          <div class="dj-row">
+            <input type="date" id="noticeDateJumpInput" aria-label="날짜 직접 선택">
+            <button type="button" class="btn primary small" id="btnNoticeDateJumpGo">열기</button>
+          </div>
+          <p class="dj-tip">그 날짜에 올라온 전달사항만 모아 봅니다. 새 글은 등록한 날짜(오늘)로 들어갑니다.</p>
+        </div>
       </div>
 
       <form id="noticeForm" class="card form-card" hidden>
@@ -1460,6 +1511,8 @@ body.cash-active .mobile-tally{display:flex}
         <h3 class="section-title">🗂 전달사항 <span class="count" id="normalCount">0</span></h3>
         <div class="notice-list" id="normalList"></div>
       </section>
+
+      <p class="oe-tip" id="noticeEditHint"><span class="oe-tip-icon" aria-hidden="true">✏️</span><span><b>전달사항을 꾹 누르면 수정·삭제</b> — 카테고리·제목·내용·작성자·사진을 고치고, 잘못 올린 글은 바로 지울 수 있습니다. (PC는 카드 더블클릭, 직원 모드도 가능)</span></p>
     </section>
 
     <!-- ============ 현금 시제 계산기 ============ -->
@@ -1693,7 +1746,7 @@ body.cash-active .mobile-tally{display:flex}
 
 
   <footer class="foot wrap">
-    <b>감성약국 직원 포털</b> · v0.8.5 (실시간 동기화 · 서버 PIN · 꾹 눌러 수정·삭제)<br>
+    <b>감성약국 직원 포털</b> · v0.8.6 (실시간 동기화 · 서버 PIN · 날짜 탭 · 꾹 눌러 수정·삭제)<br>
     공지·시제·주문은 <b>Supabase 서버</b>에 저장되어 카운터·조제실·폰에 1초 안에 같이 보입니다. 이 브라우저에는 화면 사본만 남깁니다.
   </footer>
 </div>
@@ -1819,7 +1872,7 @@ body.cash-active .mobile-tally{display:flex}
     </div>
 
     <div class="setting" style="text-align:center;padding-bottom:0">
-      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8.5 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
+      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8.6 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
     </div>
   </div>
 </div>
@@ -1896,8 +1949,7 @@ body.cash-active .mobile-tally{display:flex}
   </div>
 </div>
 
-<!-- 주문 항목 수정·삭제 (v0.8.5) — 꾹 누르기 · 더블클릭 -->
-<div class="modal" id="orderEditModal" hidden>
+<!-- 주문 항목 수정·삭제 (v0.8.5) — 꾹 누르기 · 더블클릭 --><div class="modal" id="orderEditModal" hidden>
   <div class="modal-card order-edit-card" role="dialog" aria-modal="true" aria-labelledby="oeTitle">
     <div class="modal-head">
       <h3 id="oeTitle">✏️ 주문 항목 수정</h3>
@@ -1930,6 +1982,65 @@ body.cash-active .mobile-tally{display:flex}
         <button type="button" class="btn danger oe-del-btn" id="btnOrderEditDelete">🗑️ 삭제</button>
         <button type="button" class="btn ghost" id="btnOrderEditCancel">취소</button>
         <button type="submit" class="btn primary" id="btnOrderEditSave">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 전달사항 수정·삭제 (v0.8.6) — 꾹 누르기 · 더블클릭 -->
+<div class="modal" id="noticeEditModal" hidden>
+  <div class="modal-card notice-edit-card" role="dialog" aria-modal="true" aria-labelledby="neTitle">
+    <div class="modal-head">
+      <h3 id="neTitle">✏️ 전달사항 수정</h3>
+      <button type="button" class="modal-close" id="btnNoticeEditClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="oe-sub">고친 내용은 저장하는 즉시 카운터·조제실·폰에 함께 반영됩니다.</p>
+    <form id="noticeEditForm" autocomplete="off">
+      <span class="oe-when" id="neWhen"></span>
+      <div class="field">
+        <span>카테고리</span>
+        <div class="chip-pick" id="neCategory" data-value="general" role="group" aria-label="카테고리">
+          <button type="button" class="pick" data-value="urgent">긴급</button>
+          <button type="button" class="pick" data-value="med">복약</button>
+          <button type="button" class="pick" data-value="order">발주</button>
+          <button type="button" class="pick" data-value="repair">🔧 수리/고장</button>
+          <button type="button" class="pick is-on" data-value="general">일반</button>
+        </div>
+      </div>
+      <label class="field">
+        <span>제목 *</span>
+        <input type="text" id="neTitleInput" maxlength="70" required placeholder="예: 콤비글라이즈 서방정 재고 확인" aria-label="제목">
+      </label>
+      <label class="field">
+        <span>내용 *</span>
+        <textarea id="neContent" rows="4" maxlength="1500" required placeholder="전달할 내용" aria-label="내용"></textarea>
+      </label>
+      <div class="grid-2">
+        <label class="field">
+          <span>작성자</span>
+          <input type="text" id="neAuthor" maxlength="12" aria-label="작성자">
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="nePin">
+          <span id="nePinLabel">상단에 중요 공지로 고정</span>
+        </label>
+      </div>
+      <div class="field">
+        <span>사진 첨부 <em class="photo-pending" id="nePhotoPending">0 / 3</em></span>
+        <div class="photo-actions">
+          <button type="button" class="btn ghost small" id="btnNePhotoCam">📷 사진 찍기</button>
+          <button type="button" class="btn ghost small" id="btnNePhotoPick">🖼️ 사진 선택</button>
+          <button type="button" class="btn ghost small" id="btnNePhotoClear" hidden>모두 지우기</button>
+        </div>
+        <input type="file" id="nePhotoCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="nePhotoPick" accept="image/*" multiple hidden>
+        <div class="photo-preview" id="nePhotoPreview"></div>
+        <em class="last-hint">기존 사진은 ✕로 빼고, 새 사진은 최대 3장까지 붙일 수 있습니다. [저장]을 눌러야 반영됩니다.</em>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn danger oe-del-btn" id="btnNoticeEditDelete">🗑️ 삭제</button>
+        <button type="button" class="btn ghost" id="btnNoticeEditCancel">취소</button>
+        <button type="submit" class="btn primary" id="btnNoticeEditSave">저장</button>
       </div>
     </form>
   </div>
@@ -2711,7 +2822,7 @@ body.cash-active .mobile-tally{display:flex}
 
   function saveNotices() {
     var ok = store.set(KEYS.notices, notices);
-    cloudPush('notices', notices, mapNoticeRow);
+    lastNoticePush = cloudPush('notices', notices, mapNoticeRow);
     return ok;
   }
   function saveRecords() {
@@ -2802,6 +2913,9 @@ body.cash-active .mobile-tally{display:flex}
   var pinCount = document.getElementById('pinCount');
   var normalCount = document.getElementById('normalCount');
   var boardTabBadge = document.getElementById('boardTabBadge');
+  var noticeDateTabs = document.getElementById('noticeDateTabs');
+  var noticeDateJump = document.getElementById('noticeDateJump');
+  var noticeDateJumpInput = document.getElementById('noticeDateJumpInput');
 
   var noticeForm = document.getElementById('noticeForm');
   var fTitle = document.getElementById('fTitle');
@@ -3048,6 +3162,11 @@ body.cash-active .mobile-tally{display:flex}
      ========================================================= */
   var CAT_LABEL = { urgent: '긴급', med: '복약', order: '발주', repair: '수리/고장', general: '일반' };
 
+  /* 전달사항 날짜 탭 (v0.8.6) — 'all' = 전체 | 'YYYY-MM-DD' = 그 날짜만 */
+  var noticeDateTab = 'all';
+  var noticeDateTabPins = [];   /* 글이 없어도 열어 둔 날짜 탭 */
+  var lastNoticePush = null;    /* 가장 최근 서버 전송 약속(삭제·수정 롤백용) */
+
   /* =========================================================
      사진 첨부 (수리/고장 신고)
      · 가로 최대 800px · JPEG 압축 후 dataURL로 저장 → localStorage 용량 보호
@@ -3229,25 +3348,84 @@ body.cash-active .mobile-tally{display:flex}
   }
 
   function renderBoard() {
-    var sorted = notices.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+    var scope = visibleNotices();
+    var sorted = scope.slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
     var pinned = sorted.filter(function (n) { return n.pinned; });
     var normal = sorted.filter(function (n) { return !n.pinned; });
+    var all = noticeDateTab === 'all';
+    var dayTxt = all ? '' : dayLabel(noticeDateTab);
 
     pinnedList.innerHTML = pinned.length
       ? pinned.map(noticeCard).join('')
-      : emptyBox('고정된 공지가 없습니다.', '새 글을 쓸 때 [상단에 중요 공지로 고정]을 체크하면 이곳에 모입니다.');
+      : (all
+          ? emptyBox('고정된 공지가 없습니다.', '새 글을 쓸 때 [상단에 중요 공지로 고정]을 체크하면 이곳에 모입니다.')
+          : emptyBox(dayTxt + '에 고정된 공지가 없습니다.', '[전체] 탭을 누르면 다른 날짜의 고정 공지를 볼 수 있습니다.'));
     normalList.innerHTML = normal.length
       ? normal.map(noticeCard).join('')
-      : emptyBox('전달사항이 없습니다.', '[새 글 쓰기]로 첫 전달사항을 남겨 보세요.');
+      : (all
+          ? emptyBox('전달사항이 없습니다.', '[새 글 쓰기]로 첫 전달사항을 남겨 보세요.')
+          : emptyBox(dayTxt + '에 올라온 전달사항이 없습니다.',
+              '[전체] 탭을 누르거나 [＋ 날짜 추가/이동]으로 다른 날짜를 열어 보세요.'));
 
     pinCount.textContent = pinned.length;
     normalCount.textContent = normal.length;
 
-    var done = notices.filter(function (n) { return n.resolved; }).length;
+    var done = scope.filter(function (n) { return n.resolved; }).length;
     boardStats.innerHTML =
-      '<span class="stat">전체 <b>' + notices.length + '</b></span>' +
+      '<span class="stat">' + (all ? '전체' : esc(dayTxt)) + ' <b>' + scope.length + '</b></span>' +
       '<span class="stat">완료 <b>' + done + '</b></span>';
+    renderNoticeDateTabs();
     updateBoardBadge();
+  }
+
+  /* --- 날짜별 모아보기 (v0.8.6) --- */
+  function noticeDayKey(n) { return isoDate(new Date((n && n.createdAt) || Date.now())); }
+
+  function visibleNotices() {
+    if (noticeDateTab === 'all') return notices.slice();
+    return notices.filter(function (n) { return noticeDayKey(n) === noticeDateTab; });
+  }
+
+  function renderNoticeDateTabs() {
+    if (!noticeDateTabs) return;
+    var counts = {};
+    notices.forEach(function (n) {
+      var k = noticeDayKey(n);
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    var set = {};
+    Object.keys(counts).forEach(function (k) { set[k] = 1; });
+    noticeDateTabPins.forEach(function (k) { set[k] = 1; });
+    set[isoDate()] = 1;
+    if (noticeDateTab !== 'all') set[noticeDateTab] = 1;
+
+    var days = Object.keys(set).sort().reverse();
+    var MAX = 7;
+    if (days.length > MAX) {
+      var keep = {};
+      days.slice(0, MAX).forEach(function (k) { keep[k] = 1; });
+      noticeDateTabPins.forEach(function (k) { keep[k] = 1; });
+      if (noticeDateTab !== 'all') keep[noticeDateTab] = 1;
+      days = days.filter(function (k) { return keep[k]; });
+    }
+
+    var html = '<button type="button" class="date-tab' + (noticeDateTab === 'all' ? ' is-on' : '') + '"' +
+      ' data-ndate="all" role="tab" aria-selected="' + (noticeDateTab === 'all') + '"' +
+      ' title="모든 날짜의 전달사항">전체 <span class="dt-n">' + notices.length + '</span></button>';
+
+    days.forEach(function (k) {
+      var on = noticeDateTab === k;
+      var tag = dayTagOf(k);
+      html += '<button type="button" class="date-tab' + (on ? ' is-on' : '') + '" data-ndate="' + k + '"' +
+        ' role="tab" aria-selected="' + on + '"' +
+        ' title="' + esc(fullDate(parseIsoKey(k) || new Date())) + ' · ' + (counts[k] || 0) + '건">' +
+        esc(dayLabel(k)) +
+        (tag ? ' · <span class="dt-tag">' + tag + '</span>' : '') +
+        ' <span class="dt-n">' + (counts[k] || 0) + '</span></button>';
+    });
+
+    html += '<button type="button" class="date-tab add" id="btnNoticeDateAdd">＋ 날짜 추가/이동</button>';
+    noticeDateTabs.innerHTML = html;
   }
 
   function updateBoardBadge() {
@@ -3316,15 +3494,42 @@ body.cash-active .mobile-tally{display:flex}
     toast(n.resolved ? '해결/완료로 표시했습니다.' : '완료 표시를 취소했습니다.');
   }
 
+  /* 전달사항 삭제 — 카드의 [삭제](관리자)와 꾹 누르기 모달의 🗑️ 삭제(직원 모드 포함)가
+     같은 경로를 씁니다. 서버(portal_notices) 삭제까지 확인되고, 서버 전송이 실패하면
+     낙관적으로 지운 글을 목록에 되살립니다. */
+  function removeNotice(n) {
+    if (!n) return false;
+    var snapshot = notices.slice();
+    notices = notices.filter(function (x) { return x.id !== n.id; });
+    if (editingNoticeId === n.id) closeNoticeEdit();
+    renderBoard();
+    var ok = saveNotices();
+    var pushed = lastNoticePush;
+    if (!ok) {
+      notices = snapshot;
+      renderBoard();
+      toast('저장 공간이 부족해 삭제를 반영하지 못했습니다. 사진이 많은 글을 먼저 지워 주세요.');
+      return false;
+    }
+    toast('🗑️ 「' + n.title + '」 전달사항을 삭제했습니다.');
+    if (pushed && pushed.then) {
+      pushed.then(function (res) {
+        if (res || !CLOUD.ok) return;
+        notices = snapshot;
+        store.set(KEYS.notices, notices);
+        renderBoard();
+        toast('⚠️ 서버에 삭제가 전달되지 않아 전달사항을 되살렸습니다. 잠시 뒤 다시 삭제해 주세요.');
+      });
+    }
+    return true;
+  }
+
   function deleteNotice(id) {
     var n = findNotice(id);
     if (!n) return;
     if (!isAdmin()) { adminLockToast(); return; }
     if (!window.confirm('「' + n.title + '」 글을 삭제할까요?\n삭제하면 되돌릴 수 없습니다.')) return;
-    notices = notices.filter(function (x) { return x.id !== id; });
-    saveNotices();
-    renderBoard();
-    toast('글을 삭제했습니다.');
+    removeNotice(n);
   }
 
   [pinnedList, normalList].forEach(function (el) {
@@ -3342,6 +3547,349 @@ body.cash-active .mobile-tally{display:flex}
       else if (btn.dataset.act === 'del') deleteNotice(id);
     });
   });
+
+  /* =========================================================
+     전달사항 날짜별 모아보기 (v0.8.6) — 주문 리스트와 같은 날짜 탭 UX
+     ========================================================= */
+  if (noticeDateTabs) {
+    noticeDateTabs.addEventListener('click', function (e) {
+      if (e.target.closest('#btnNoticeDateAdd')) { toggleNoticeDateJump(); return; }
+      var b = e.target.closest('.date-tab[data-ndate]');
+      if (!b) return;
+      var k = b.getAttribute('data-ndate');
+      if (k !== 'all' && !parseIsoKey(k)) return;
+      noticeDateTab = k;
+      noticeDateJump.hidden = true;
+      renderBoard();
+    });
+  }
+
+  function toggleNoticeDateJump(force) {
+    if (!noticeDateJump) return;
+    var open = (typeof force === 'boolean') ? force : noticeDateJump.hidden;
+    noticeDateJump.hidden = !open;
+    if (open && !noticeDateJumpInput.value) noticeDateJumpInput.value = isoDate();
+  }
+
+  function jumpNoticeDate(k) {
+    if (!parseIsoKey(k)) { toast('날짜를 골라 주세요.'); noticeDateJumpInput.focus(); return; }
+    if (noticeDateTabPins.indexOf(k) < 0) noticeDateTabPins.push(k);
+    noticeDateTab = k;
+    noticeDateJump.hidden = true;
+    renderBoard();
+    var has = notices.some(function (n) { return noticeDayKey(n) === k; });
+    var tag = dayTagOf(k);
+    toast(dayLabel(k) + (tag ? ' (' + tag + ')' : '') + ' 탭을 열었습니다.' +
+      (has ? '' : ' 이 날짜에 올라온 전달사항은 없습니다.'));
+  }
+
+  if (noticeDateJump) {
+    noticeDateJump.addEventListener('click', function (e) {
+      var q = e.target.closest('button[data-njump]');
+      if (!q) return;
+      jumpNoticeDate(isoDaysAgo(-Number(q.getAttribute('data-njump'))));
+    });
+    document.getElementById('btnNoticeDateJumpGo').addEventListener('click', function () {
+      jumpNoticeDate(noticeDateJumpInput.value);
+    });
+    noticeDateJumpInput.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      jumpNoticeDate(noticeDateJumpInput.value);
+    });
+    document.addEventListener('click', function (e) {
+      if (noticeDateJump.hidden) return;
+      if (e.target.closest('#noticeDateJump') || e.target.closest('#btnNoticeDateAdd')) return;
+      noticeDateJump.hidden = true;
+    });
+  }
+
+  /* =========================================================
+     전달사항 수정·삭제 (v0.8.6)
+     · 카드를 450ms 꾹 누르면(터치·마우스) 수정 모달 · PC는 카드 더블클릭도 동일
+     · 스크롤(8px 이상) 이동·버튼/사진/입력 누르기는 발동하지 않음
+     · 직원 모드도 수정·삭제 가능 (상단 고정만 관리자 전용)
+     ========================================================= */
+  var noticeEditModal = document.getElementById('noticeEditModal');
+  var noticeEditForm = document.getElementById('noticeEditForm');
+  var neTitleInput = document.getElementById('neTitleInput');
+  var neContent = document.getElementById('neContent');
+  var neAuthor = document.getElementById('neAuthor');
+  var nePin = document.getElementById('nePin');
+  var nePinLabel = document.getElementById('nePinLabel');
+  var neCategory = document.getElementById('neCategory');
+  var neWhen = document.getElementById('neWhen');
+  var nePhotoPreview = document.getElementById('nePhotoPreview');
+  var nePhotoPending = document.getElementById('nePhotoPending');
+  var nePhotoCam = document.getElementById('nePhotoCam');
+  var nePhotoPick = document.getElementById('nePhotoPick');
+  var btnNePhotoClear = document.getElementById('btnNePhotoClear');
+  var editingNoticeId = null;
+  var nePhotos = [];
+  var neHoldOpen = false;      /* 꾹 누르기로 열림 — 손 떼는 click 방어용 */
+  var neSuppressClick = false;
+  var NLP_MS = 450;
+
+  function renderNePhotos() {
+    if (!nePhotoPreview) return;
+    nePhotoPending.textContent = nePhotos.length + ' / ' + MAX_PHOTOS;
+    btnNePhotoClear.hidden = nePhotos.length === 0;
+    nePhotoPreview.innerHTML = nePhotos.map(function (src, i) {
+      return '<div class="photo-thumb">' +
+        '<img src="' + src + '" alt="첨부 사진 ' + (i + 1) + '">' +
+        '<span class="no">' + (i + 1) + '</span>' +
+        '<button type="button" class="rm" data-ne-rm="' + i + '" aria-label="' + (i + 1) + '번 사진 빼기">✕</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function addNePhotos(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    var slots = MAX_PHOTOS - nePhotos.length;
+    if (slots <= 0) { toast('사진은 최대 ' + MAX_PHOTOS + '장까지 붙일 수 있습니다.'); return; }
+    if (list.length > slots) toast('사진은 최대 ' + MAX_PHOTOS + '장이라 ' + slots + '장만 붙였습니다.');
+    var queue = Promise.resolve();
+    list.slice(0, slots).forEach(function (file) {
+      queue = queue.then(function () {
+        return shrinkImage(file).then(function (data) {
+          nePhotos.push(data);
+          renderNePhotos();
+        }, function () {
+          toast('「' + (file.name || '사진') + '」을 열 수 없습니다. JPG·PNG로 다시 시도해 주세요.');
+        });
+      });
+    });
+  }
+
+  function openNoticeEdit(n) {
+    if (!n || !noticeEditModal) return;
+    editingNoticeId = n.id;
+    neTitleInput.value = n.title || '';
+    neContent.value = n.content || '';
+    neAuthor.value = n.author || '';
+    setPick(neCategory, n.category || 'general');
+    nePin.checked = !!n.pinned;
+    var canPin = isAdmin();
+    nePin.disabled = !canPin;
+    if (nePinLabel) nePinLabel.textContent = canPin ? '상단에 중요 공지로 고정' : '상단에 중요 공지로 고정 (관리자 모드)';
+    var readers = Array.isArray(n.readers) ? n.readers : [];
+    neWhen.textContent = '작성 ' + (n.createdAt ? fmtWhenFull(n.createdAt) : '-') +
+      ' · ' + (CAT_LABEL[n.category] || '일반') + (n.resolved ? ' · 해결/완료' : '') +
+      (readers.length ? ' · 확인 ' + readers.length + '명' : '');
+    nePhotos = Array.isArray(n.photos) ? n.photos.slice() : [];
+    renderNePhotos();
+    noticeEditModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () {
+      if (noticeEditModal.hidden) return;
+      try { neTitleInput.focus(); neTitleInput.select(); } catch (e) {}
+    }, 60);
+  }
+
+  function closeNoticeEdit() {
+    if (!noticeEditModal || noticeEditModal.hidden) return;
+    noticeEditModal.hidden = true;
+    document.body.style.overflow = '';
+    editingNoticeId = null;
+    nePhotos = [];
+  }
+
+  function restoreNotice(id, snap) {
+    var t = findNotice(id);
+    if (!t || !snap) return;
+    t.title = snap.title;
+    t.content = snap.content;
+    t.category = snap.category;
+    t.author = snap.author;
+    t.pinned = snap.pinned;
+    if (snap.photos && snap.photos.length) t.photos = snap.photos.slice(); else delete t.photos;
+  }
+
+  function saveNoticeEdit() {
+    var n = findNotice(editingNoticeId);
+    if (!n) { closeNoticeEdit(); toast('수정하려던 전달사항을 찾지 못했습니다. 목록을 새로 고쳐 주세요.'); return; }
+    var title = neTitleInput.value.replace(/\s+/g, ' ').trim();
+    var content = neContent.value.replace(/\s+$/, '').replace(/^\s+/, '');
+    var cat = getPick(neCategory) || n.category || 'general';
+    var author = neAuthor.value.replace(/\s+/g, ' ').trim() || n.author || settings.me || '직원';
+    var pinned = isAdmin() ? nePin.checked : !!n.pinned;
+    var photos = nePhotos.slice();
+    if (title.length < 2) { toast('제목을 2자 이상 적어 주세요.'); neTitleInput.focus(); return; }
+    if (!content) { toast('내용을 적어 주세요.'); neContent.focus(); return; }
+
+    var before = {
+      title: n.title, content: n.content, category: n.category,
+      author: n.author, pinned: !!n.pinned, photos: Array.isArray(n.photos) ? n.photos.slice() : []
+    };
+    var same = (before.title === title) && (String(before.content || '') === content) &&
+      ((before.category || '') === cat) && ((before.author || '') === author) &&
+      (before.pinned === pinned) &&
+      (JSON.stringify(before.photos) === JSON.stringify(photos));
+    if (same) { closeNoticeEdit(); toast('바뀐 내용이 없습니다.'); return; }
+    if (cat === 'repair' && !photos.length) {
+      if (!window.confirm('수리/고장 신고인데 사진이 없습니다.\n사진 없이 그대로 저장할까요?')) return;
+    }
+
+    n.title = title;
+    n.content = content;
+    n.category = cat;
+    n.author = author;
+    n.pinned = pinned;
+    if (photos.length) n.photos = photos; else delete n.photos;
+    n.updatedAt = Date.now();
+    closeNoticeEdit();
+    renderBoard();
+    var ok = saveNotices();
+    var pushed = lastNoticePush;
+    if (!ok) {
+      restoreNotice(n.id, before);
+      renderBoard();
+      toast('저장 공간이 부족해 수정을 반영하지 못했습니다. 사진을 줄이거나 오래된 글을 삭제해 주세요.');
+      return;
+    }
+    toast('✏️ 「' + title + '」 전달사항을 수정했습니다.');
+    if (pushed && pushed.then) {
+      pushed.then(function (res) {
+        if (res || !CLOUD.ok) return;
+        restoreNotice(n.id, before);
+        store.set(KEYS.notices, notices);
+        renderBoard();
+        toast('⚠️ 서버에 저장하지 못해 원래 내용으로 되돌렸습니다. 잠시 뒤 다시 저장해 주세요.');
+      });
+    }
+  }
+
+  if (noticeEditForm) {
+    noticeEditForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveNoticeEdit();
+    });
+    document.getElementById('btnNoticeEditClose').addEventListener('click', closeNoticeEdit);
+    document.getElementById('btnNoticeEditCancel').addEventListener('click', closeNoticeEdit);
+    /* 🗑️ 삭제 — 직원 모드에서도 허용(꾹 누르기로 열어 바로 삭제) */
+    document.getElementById('btnNoticeEditDelete').addEventListener('click', function () {
+      var n = findNotice(editingNoticeId);
+      if (!n) { closeNoticeEdit(); toast('삭제하려는 전달사항을 찾지 못했습니다. 목록을 새로 고쳐 주세요.'); return; }
+      if (!window.confirm('「' + n.title + '」 전달사항을 삭제할까요?\n\n삭제하면 카운터·조제실·폰에서도 함께 사라지고 되돌릴 수 없습니다.')) return;
+      removeNotice(n);
+    });
+    /* 바깥을 누르면 닫기 — 새 손가락이 닿는 pointerdown 기준이라
+       꾹 누르기로 열린 직후 손을 떼는 click에는 닫히지 않습니다. */
+    noticeEditModal.addEventListener('pointerdown', function (e) {
+      if (e.target === noticeEditModal) closeNoticeEdit();
+    });
+    window.addEventListener('pointerup', function () {
+      if (!neHoldOpen) return;
+      neHoldOpen = false;
+      neSuppressClick = true;
+    }, true);
+    window.addEventListener('pointercancel', function () { neHoldOpen = false; neSuppressClick = false; }, true);
+    document.addEventListener('pointerdown', function () { neSuppressClick = false; }, true);
+    document.addEventListener('click', function (e) {
+      if (!neSuppressClick) return;
+      neSuppressClick = false;
+      if (!noticeEditModal || noticeEditModal.hidden) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+
+    /* 사진 — 기존 사진 빼기·추가 */
+    if (nePhotoPreview) {
+      nePhotoPreview.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-ne-rm]');
+        if (!b) return;
+        nePhotos.splice(Number(b.getAttribute('data-ne-rm')), 1);
+        renderNePhotos();
+      });
+      document.getElementById('btnNePhotoCam').addEventListener('click', function () { nePhotoCam.value = ''; nePhotoCam.click(); });
+      document.getElementById('btnNePhotoPick').addEventListener('click', function () { nePhotoPick.value = ''; nePhotoPick.click(); });
+      nePhotoCam.addEventListener('change', function () { addNePhotos(nePhotoCam.files); });
+      nePhotoPick.addEventListener('change', function () { addNePhotos(nePhotoPick.files); });
+      btnNePhotoClear.addEventListener('click', function () { nePhotos = []; renderNePhotos(); });
+      /* PC에서 캡처 이미지를 Ctrl+V로 붙여넣기 */
+      noticeEditModal.addEventListener('paste', function (e) {
+        var items = (e.clipboardData && e.clipboardData.items) || [];
+        var files = [];
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].kind === 'file' && /^image\//i.test(items[i].type || '')) {
+            var f = items[i].getAsFile();
+            if (f) files.push(f);
+          }
+        }
+        if (!files.length) return;
+        e.preventDefault();
+        if (MAX_PHOTOS - nePhotos.length <= 0) {
+          toast('사진은 최대 ' + MAX_PHOTOS + '장까지 붙일 수 있습니다.');
+          return;
+        }
+        addNePhotos(files);
+        toast('붙여넣은 이미지 ' + files.length + '장을 사진으로 첨부했습니다.');
+      });
+    }
+  }
+
+  /* --- 꾹 누르기 감지 (전달사항) --- */
+  var nlpTimer = null, nlpStart = null, nlpCard = null;
+
+  function nlpStopMark() {
+    if (nlpCard) { nlpCard.classList.remove('is-pressing'); nlpCard = null; }
+    nlpStart = null;
+  }
+  function nlpCancel() {
+    if (nlpTimer) { clearTimeout(nlpTimer); nlpTimer = null; }
+    nlpStopMark();
+  }
+  function nlpPressable(e) {
+    var t = e.target;
+    if (!t || !t.closest) return null;
+    if (t.closest('button,input,label,select,textarea,a,[data-lock]')) return null;
+    return t.closest('.notice');
+  }
+
+  [pinnedList, normalList].forEach(function (list) {
+    list.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.button != null && e.button > 0) return;
+      var card = nlpPressable(e);
+      if (!card) { nlpCancel(); return; }
+      nlpCancel();
+      nlpCard = card;
+      nlpStart = { x: e.clientX, y: e.clientY };
+      card.classList.add('is-pressing');
+      var id = card.getAttribute('data-id');
+      nlpTimer = setTimeout(function () {
+        nlpTimer = null;
+        if (!nlpCard || nlpStart === null) return;
+        nlpStopMark();                     /* 발동 후 pointerup까지 기다리지 않음 */
+        neHoldOpen = true;                 /* 손 떼는 click 삼키기 예약 */
+        if (navigator.vibrate) { try { navigator.vibrate(18); } catch (ignored) {} }
+        openNoticeEdit(findNotice(id));
+      }, NLP_MS);
+    });
+
+    list.addEventListener('pointermove', function (e) {
+      if (!nlpStart) return;
+      if (Math.abs(e.clientX - nlpStart.x) > 8 || Math.abs(e.clientY - nlpStart.y) > 8) nlpCancel();
+    });
+    list.addEventListener('pointerup', nlpCancel);
+    list.addEventListener('pointercancel', nlpCancel);
+    list.addEventListener('pointerleave', nlpCancel);
+    list.addEventListener('contextmenu', function (e) {
+      if (e.target.closest && e.target.closest('.notice')) e.preventDefault();
+    });
+
+    /* PC: 카드 더블클릭 */
+    list.addEventListener('dblclick', function (e) {
+      if (e.target.closest('button,input,label,select,textarea,a,[data-lock]')) return;
+      var card = e.target.closest('.notice');
+      if (!card) return;
+      e.preventDefault();
+      nlpCancel();
+      openNoticeEdit(findNotice(card.getAttribute('data-id')));
+    });
+  });
+  window.addEventListener('blur', nlpCancel);
 
   document.getElementById('btnNew').addEventListener('click', function () {
     noticeForm.hidden = false;
@@ -3370,7 +3918,7 @@ body.cash-active .mobile-tally{display:flex}
       if (!window.confirm('수리/고장 신고인데 사진이 없습니다.\n사진 없이 그대로 등록할까요?')) return;
     }
 
-    notices.unshift({
+    var fresh = {
       id: uid('n'),
       title: title,
       category: cat,
@@ -3381,7 +3929,8 @@ body.cash-active .mobile-tally{display:flex}
       resolved: false,
       readers: [],
       createdAt: Date.now()
-    });
+    };
+    notices.unshift(fresh);
     if (!saveNotices()) {
       /* 저장 공간 부족 → 되돌리고 알린다 */
       notices.shift();
@@ -3389,12 +3938,18 @@ body.cash-active .mobile-tally{display:flex}
       toast('저장 공간이 부족해 저장하지 못했습니다. 사진을 줄이거나 오래된 글을 삭제해 주세요.');
       return;
     }
+    /* 날짜 탭을 연 채 등록해 새 글이 안 보이면 [전체]로 돌립니다 */
+    var moved = false;
+    if (noticeDateTab !== 'all' && noticeDayKey(fresh) !== noticeDateTab) {
+      noticeDateTab = 'all';
+      moved = true;
+    }
     renderBoard();
     noticeForm.reset();
     setPick(fCategory, 'general');
     resetPhotos();
     noticeForm.hidden = true;
-    toast('새 글을 등록했습니다.');
+    toast(moved ? '새 글을 등록했습니다. 오늘 날짜라 [전체] 보기로 이동했습니다.' : '새 글을 등록했습니다.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -5583,6 +6138,7 @@ body.cash-active .mobile-tally{display:flex}
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !noticeEditModal.hidden) { closeNoticeEdit(); return; }
     if (e.key === 'Escape' && !orderEditModal.hidden) { closeOrderEdit(); return; }
     if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
     if (e.key === 'Escape' && !settingsModal.hidden) closeSettings();
