@@ -1,8 +1,8 @@
-/* 감성약국 포털 서비스워커 (v4)
+/* 감성약국 포털 서비스워커 (v5)
    - 앱 설치 조건(매니페스트 + 서비스워커 + https) 충족용
    - 문서(index.html)는 네트워크 우선, 나머지 정적 파일은 캐시 우선
    - 오프라인이어도 마지막으로 받은 화면은 열립니다. (데이터는 Supabase + localStorage 캐시) */
-var CACHE = 'gamsung-portal-v4';
+var CACHE = 'gamsung-portal-v5';
 var ASSETS = [
   './',
   './index.html',

@@ -769,6 +769,29 @@ button{font-family:inherit}
 .dr-clear{border:0;background:transparent;color:#9aaba5;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;padding:4px 6px;border-radius:6px}
 .dr-clear:hover{background:var(--short-soft);color:var(--short)}
 
+/* ===== 주문 항목 수정 (v0.8.4) — 꾹 누르기(450ms) · 더블클릭 ===== */
+.ord-row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ord-row input,.ord-row button{-webkit-user-select:auto;user-select:auto}
+.ord-item.is-pressing .ord-row{background:#fff7e8;border-left-color:#f0c97a}
+.ord-item.is-pressing .ord-row .nm{color:#8a5306}
+.oe-tip{
+  display:flex;align-items:center;gap:7px;margin-top:8px;padding:7px 11px;border-radius:10px;
+  background:#f2f8f5;border:1px solid #d9e9e1;color:#4b6159;
+  font-size:12px;font-weight:700;line-height:1.45;word-break:keep-all;
+}
+.oe-tip .oe-tip-icon{font-size:13px;flex:0 0 auto}
+.oe-tip b{color:var(--brand-700)}
+.order-edit-card{max-width:400px}
+.oe-sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:12px}
+.order-edit-card .field{margin-bottom:10px}
+.order-edit-card .field > span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.order-edit-card .field > span em{font-style:normal;font-size:11px;font-weight:600;color:#9aaba5}
+.order-edit-card .chip-pick{gap:6px}
+.order-edit-card .chip-pick .pick{flex:1 1 0;min-height:40px;padding:0 8px}
+.oe-when{display:block;font-size:11.5px;font-weight:700;color:#9aaba5;margin:-2px 0 10px}
+.order-edit-card .form-actions{margin-top:14px}
+.order-edit-card .form-actions .btn{flex:1 1 auto}
+
 .ord-body .empty{border:0;border-radius:0;background:#fff;padding:30px 16px}
 
 @media (max-width:900px){
@@ -1657,12 +1680,13 @@ body.cash-active .mobile-tally{display:flex}
       </div>
 
       <p class="hint" style="margin-top:10px" id="orderHint">왼쪽 칸 <b>⚠️ 미도착</b>은 같은 품목이 아직 오지 않은 상태(중복 주문 주의), <b>도착 날짜 · 사입처 (수량)</b>는 가장 최근 입고 기록입니다. 도착 체크를 누르면 오늘 날짜로 갱신됩니다.</p>
+      <p class="oe-tip" id="orderEditHint"><span class="oe-tip-icon" aria-hidden="true">✏️</span><span><b>항목을 꾹 누르면 수정</b> — 약품명·수량·분류·메모를 바로 고칠 수 있습니다. (PC는 행 더블클릭, 직원 모드도 가능)</span></p>
     </section>
   </main>
 
 
   <footer class="foot wrap">
-    <b>감성약국 직원 포털</b> · v0.8 (실시간 동기화 · 서버 PIN · 폰 알람)<br>
+    <b>감성약국 직원 포털</b> · v0.8.4 (실시간 동기화 · 서버 PIN · 꾹 눌러 수정)<br>
     공지·시제·주문은 <b>Supabase 서버</b>에 저장되어 카운터·조제실·폰에 1초 안에 같이 보입니다. 이 브라우저에는 화면 사본만 남깁니다.
   </footer>
 </div>
@@ -1788,7 +1812,7 @@ body.cash-active .mobile-tally{display:flex}
     </div>
 
     <div class="setting" style="text-align:center;padding-bottom:0">
-      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
+      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8.4 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
     </div>
   </div>
 </div>
@@ -1862,6 +1886,44 @@ body.cash-active .mobile-tally{display:flex}
       <button type="button" class="btn ghost" id="btnSmsCopy">📄 문구 복사하기</button>
     </div>
     <p class="sms-foot">휴대폰에서는 문자 앱이 <b>번호·내용이 채워진 채</b> 열립니다. PC에서는 [문구 복사하기]로 카톡·문자에 붙여넣으세요.</p>
+  </div>
+</div>
+
+<!-- 주문 항목 수정 (v0.8.4) — 꾹 누르기 · 더블클릭 -->
+<div class="modal" id="orderEditModal" hidden>
+  <div class="modal-card order-edit-card" role="dialog" aria-modal="true" aria-labelledby="oeTitle">
+    <div class="modal-head">
+      <h3 id="oeTitle">✏️ 주문 항목 수정</h3>
+      <button type="button" class="modal-close" id="btnOrderEditClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="oe-sub">고친 내용은 저장하는 즉시 카운터·조제실·폰에 함께 반영됩니다.</p>
+    <form id="orderEditForm" autocomplete="off">
+      <span class="oe-when" id="oeWhen"></span>
+      <label class="field">
+        <span>약품명 · 품목명</span>
+        <input type="text" id="oeItem" maxlength="50" required placeholder="예: 타이레놀정 500mg" aria-label="약품명">
+      </label>
+      <label class="field">
+        <span>수량</span>
+        <input type="text" id="oeQty" maxlength="30" placeholder="예: 2박스" aria-label="수량">
+      </label>
+      <div class="field">
+        <span>분류</span>
+        <div class="chip-pick" id="oeCat" data-value="drug" role="group" aria-label="분류">
+          <button type="button" class="pick" data-value="drug" aria-pressed="true">의약품</button>
+          <button type="button" class="pick" data-value="supply" aria-pressed="false">소모품</button>
+          <button type="button" class="pick" data-value="etc" aria-pressed="false">일반</button>
+        </div>
+      </div>
+      <label class="field">
+        <span>메모 <em>비우면 지워집니다</em></span>
+        <input type="text" id="oeMemo" maxlength="60" placeholder="예: 대웅약품으로 주문" aria-label="메모">
+      </label>
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="btnOrderEditCancel">취소</button>
+        <button type="submit" class="btn primary" id="btnOrderEditSave">저장</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -3843,6 +3905,152 @@ body.cash-active .mobile-tally{display:flex}
     return null;
   }
 
+  /* =========================================================
+     주문 항목 수정 (v0.8.4)
+     · 행을 450ms 꾹 누르면(터치·마우스) 수정 모달
+     · PC는 행 더블클릭도 동일
+     · 스크롤 이동·버튼/체크박스/칩 누르기는 발동하지 않음
+     · 직원 모드도 허용 (사입처·상태·삭제 잠금은 그대로)
+     ========================================================= */
+  var orderEditModal = document.getElementById('orderEditModal');
+  var orderEditForm = document.getElementById('orderEditForm');
+  var oeItem = document.getElementById('oeItem');
+  var oeQty = document.getElementById('oeQty');
+  var oeCat = document.getElementById('oeCat');
+  var oeMemo = document.getElementById('oeMemo');
+  var oeWhen = document.getElementById('oeWhen');
+  var editingOrderId = null;
+  var LP_MS = 450;
+
+  function openOrderEdit(o) {
+    if (!o) return;
+    editingOrderId = o.id;
+    oeItem.value = o.item || '';
+    oeQty.value = o.qty || '';
+    setPick(oeCat, o.cat || 'etc');
+    oeMemo.value = o.memo || '';
+    if (oeWhen) {
+      oeWhen.textContent = '주문 ' + (o.createdAt ? fmtWhenFull(o.createdAt) : '-') +
+        ' · ' + (ORDER_CAT[o.cat] || '일반') + (o.arrived ? ' · 도착 완료' : '');
+    }
+    orderEditModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () {
+      if (orderEditModal.hidden) return;
+      oeItem.focus();
+      try { oeItem.select(); } catch (e) {}
+    }, 60);
+  }
+
+  function closeOrderEdit() {
+    if (!orderEditModal || orderEditModal.hidden) return;
+    orderEditModal.hidden = true;
+    document.body.style.overflow = '';
+    editingOrderId = null;
+  }
+
+  function saveOrderEdit() {
+    var o = findOrder(editingOrderId);
+    if (!o) { closeOrderEdit(); toast('수정하려던 주문을 찾지 못했습니다. 목록을 새로 고쳐 주세요.'); return; }
+    var item = oeItem.value.replace(/\s+/g, ' ').trim();
+    var qty = oeQty.value.replace(/\s+/g, ' ').trim();
+    var cat = getPick(oeCat) || o.cat || 'etc';
+    var memo = oeMemo.value.replace(/\s+/g, ' ').trim();
+    if (!item) { toast('약품명을 입력해 주세요.'); oeItem.focus(); return; }
+
+    var changed = (o.item !== item) || ((o.qty || '') !== qty) ||
+      ((o.cat || '') !== cat) || ((o.memo || '') !== memo);
+    if (!changed) { closeOrderEdit(); toast('바뀐 내용이 없습니다.'); return; }
+
+    o.item = item;
+    o.qty = qty;
+    o.cat = cat;
+    if (memo) o.memo = memo; else delete o.memo;
+    o.updatedAt = Date.now();
+    closeOrderEdit();
+    saveOrders();          /* 로컬 저장 → portal_orders upsert(변경분 diff) */
+    renderOrders();
+    toast('✏️ 「' + item + '」' + (qty ? ' · ' + qty : '') + ' · ' +
+      (ORDER_CAT[cat] || '일반') + '(으)로 수정했습니다.');
+  }
+
+  if (orderEditForm) {
+    orderEditForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      saveOrderEdit();
+    });
+    document.getElementById('btnOrderEditClose').addEventListener('click', closeOrderEdit);
+    document.getElementById('btnOrderEditCancel').addEventListener('click', closeOrderEdit);
+    orderEditModal.addEventListener('click', function (e) {
+      if (e.target === orderEditModal) closeOrderEdit();
+    });
+  }
+
+  /* --- 꾹 누르기 감지 --- */
+  var lpTimer = null, lpStart = null, lpItem = null;
+
+  function lpStopMark() {
+    if (lpItem) { lpItem.classList.remove('is-pressing'); lpItem = null; }
+    lpStart = null;
+  }
+  function lpCancel() {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+    lpStopMark();
+  }
+  function lpPressable(e) {
+    var t = e.target;
+    if (!t || !t.closest) return null;
+    if (t.closest('button,input,label,select,textarea,a,[data-lock]')) return null;
+    var item = t.closest('.ord-item');
+    if (!item) return null;
+    var row = t.closest('.ord-row');
+    if (!row || row.parentNode !== item) return null;   /* 사입처·품절 드로어는 제외 */
+    return item;
+  }
+
+  orderList.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.button != null && e.button > 0) return;
+    var item = lpPressable(e);
+    if (!item) { lpCancel(); return; }
+    lpCancel();
+    lpItem = item;
+    lpStart = { x: e.clientX, y: e.clientY };
+    item.classList.add('is-pressing');
+    var id = item.getAttribute('data-id');
+    lpTimer = setTimeout(function () {
+      lpTimer = null;
+      if (!lpItem || lpStart === null) return;
+      lpStopMark();                     /* 발동 후 pointerup까지 기다리지 않음 */
+      if (navigator.vibrate) { try { navigator.vibrate(18); } catch (ignored) {} }
+      openOrderEdit(findOrder(id));
+    }, LP_MS);
+  });
+
+  orderList.addEventListener('pointermove', function (e) {
+    if (!lpStart) return;
+    if (Math.abs(e.clientX - lpStart.x) > 8 || Math.abs(e.clientY - lpStart.y) > 8) lpCancel();
+  });
+  orderList.addEventListener('pointerup', lpCancel);
+  orderList.addEventListener('pointercancel', lpCancel);
+  orderList.addEventListener('pointerleave', lpCancel);
+  orderList.addEventListener('contextmenu', function (e) {
+    if (e.target.closest && e.target.closest('.ord-item .ord-row')) e.preventDefault();
+  });
+  window.addEventListener('blur', lpCancel);
+
+  /* --- PC: 행 더블클릭 --- */
+  orderList.addEventListener('dblclick', function (e) {
+    if (e.target.closest('button,input,label,select,textarea,a,[data-lock]')) return;
+    var row = e.target.closest('.ord-row');
+    if (!row) return;
+    var item = row.parentNode;
+    if (!item || !item.classList.contains('ord-item')) return;
+    e.preventDefault();
+    lpCancel();
+    openOrderEdit(findOrder(item.getAttribute('data-id')));
+  });
+
   function statusOf(o) { return o.status || (o.ordered ? 'ordered' : 'waiting'); }
   function isCustomVendor(o) { return !!o.vendorCustom; }
 
@@ -5315,6 +5523,7 @@ body.cash-active .mobile-tally{display:flex}
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !orderEditModal.hidden) { closeOrderEdit(); return; }
     if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
     if (e.key === 'Escape' && !settingsModal.hidden) closeSettings();
   });
