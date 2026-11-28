@@ -2188,6 +2188,23 @@ body.cash-active .mobile-tally{display:flex}
   }
 
   /* --- Realtime 실시간 구독 --- */
+  var cloudRetryTimer = null;
+  function scheduleCloudReconnect(reason) {
+    if (cloudRetryTimer || !CLOUD.ok) return;
+    setCloudBadge('error', reason || '실시간 연결이 끊겨 다시 연결하는 중입니다.');
+    cloudRetryTimer = setTimeout(function () {
+      cloudRetryTimer = null;
+      try { if (CLOUD.sb && CLOUD.channel) CLOUD.sb.removeChannel(CLOUD.channel); } catch (e) {}
+      CLOUD.channel = null;
+      if (!CLOUD.ok) return;
+      /* 끊긴 동안 놓친 변경분을 다시 받아온 뒤 구독을 다시 겁니다 */
+      cloudLoadAll().catch(function () {}).then(function () {
+        subscribeCloud();
+        setCloudBadge('live');
+      });
+    }, 4000);
+  }
+
   function subscribeCloud() {
     var sb = cloudClient();
     if (!sb || CLOUD.channel) return;
@@ -2207,7 +2224,7 @@ body.cash-active .mobile-tally{display:flex}
       .subscribe(function (status) {
         if (status === 'SUBSCRIBED') setCloudBadge('live');
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          setCloudBadge('error', '실시간 연결이 끊겼습니다. 화면을 새로 고침하면 다시 연결됩니다.');
+          scheduleCloudReconnect('실시간 연결이 끊겨 다시 연결하는 중입니다.');
         } else setCloudBadge('connecting');
       });
   }
@@ -2262,6 +2279,12 @@ body.cash-active .mobile-tally{display:flex}
       renderRecords();
     }
   }
+
+  /* 60초마다 실시간 채널 상태 점검 (조용히 끊긴 경우 스스로 복구) */
+  window.setInterval(function () {
+    if (!CLOUD.ok || cloudRetryTimer) return;
+    if (!CLOUD.channel || CLOUD.channel.state !== 'joined') scheduleCloudReconnect();
+  }, 60000);
 
   /* --- 서버 로그인 --- */
   function cloudLogin(pinValue) {
