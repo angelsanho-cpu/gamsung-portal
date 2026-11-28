@@ -390,7 +390,6 @@ button{font-family:inherit}
 .notice-actions .btn.sms{background:#f7f1fe;border:1.5px solid #dcc9f5;color:#6531a0;font-weight:800}
 .notice-actions .btn.sms:hover{background:#f0e6fd;border-color:#c9a9f0}
 .notice-actions .btn.sms:active{transform:scale(.98)}
-.notice-actions .btn.sms .sm-ph{font-weight:700;opacity:.75;font-size:11.5px}
 
 /* 환자 연락 입력칸 (공지 작성·수정) */
 .patient-box{border:1px solid #e6dcf6;border-radius:14px;padding:12px 14px 2px;background:#fcfaff;margin-bottom:12px}
@@ -3650,7 +3649,7 @@ body.cash-active .mobile-tally{display:flex}
     var smsHint = (n.patientPhone ? '' : ' title="제목·본문에서 찾은 번호로 보냅니다"');
     var smsBtn = pPhone
       ? '<button type="button" class="btn small sms" data-act="sms" data-id="' + esc(n.id) + '"' + smsHint + '>' +
-          '📱 ' + (pName ? esc(pName) + '님' : '') + ' 도착 문자</button>'
+          '📱 ' + (pName ? esc(pName) + '님 도착 문자' : '약 도착 문자') + '</button>'
       : '';
     var smsChip = n.smsAt
       ? '<span class="chip-sms" title="문자 앱을 연 기록">📩 문자 열기 ' + esc(hhmmOf(n.smsAt)) +
