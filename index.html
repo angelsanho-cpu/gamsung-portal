@@ -1662,8 +1662,8 @@ body.cash-active .mobile-tally{display:flex}
 
 
   <footer class="foot wrap">
-    <b>감성약국 직원 포털</b> · 프로토타입 v0.7 (날짜별 탭 · 직원/관리자 모드)<br>
-    공지·시제 기록·주문 요청은 이 기기의 브라우저에만 저장됩니다. 서버(POS·DB) 연동은 다음 단계입니다.
+    <b>감성약국 직원 포털</b> · v0.8 (실시간 동기화 · 서버 PIN · 폰 알람)<br>
+    공지·시제·주문은 <b>Supabase 서버</b>에 저장되어 카운터·조제실·폰에 1초 안에 같이 보입니다. 이 브라우저에는 화면 사본만 남깁니다.
   </footer>
 </div>
 
@@ -2353,15 +2353,16 @@ body.cash-active .mobile-tally{display:flex}
 
   function announceNewOrder(order, source) {
     if (!order) return;
+    var isLocal = (source !== 'remote');
     var title = (CLOUD.storeName || '감성약국') + ' · 새 주문 요청';
     var body = '「' + (order.item || '') + '」' + (order.qty ? ' · ' + order.qty : '');
-    if (!isOwnerDevice()) ntfySend(title, body);   /* 직원 PC → 대표 약사 폰으로 푸시 */
+    /* 푸시는 주문을 만든 기기에서만 단 1번 보냅니다(다른 기기는 실시간으로 받기만 함) */
+    if (isLocal && !isOwnerDevice()) ntfySend(title, body);
     if (isOwnerDevice()) {                          /* 대표 약사 기기: 소리 + 브라우저 알림 */
       playAlarmChime();
       fireOwnerNotification(title, body);
     }
-    if (source === 'remote') {
-      settings.ownerSeenAt = settings.ownerSeenAt || 0;
+    if (!isLocal) {
       toast('🔔 다른 기기에서 새 주문이 들어왔습니다: ' + body);
     }
     renderRoleStrip();

@@ -1,19 +1,53 @@
-# 감성약국 직원 포털 (프로토타입 v0.7)
+# 감성약국 직원 포털 (v0.8 — 실시간 동기화 · 서버 PIN · 폰 알람)
 
 **웹 주소 (GitHub Pages): https://angelsanho-cpu.github.io/gamsung-portal/**
 폰에서 열고 브라우저 메뉴의 `홈 화면에 추가`를 누르면 `감성약국` 앱처럼 설치됩니다. (저장소: https://github.com/angelsanho-cpu/gamsung-portal)
 `main` 브랜치에 push하면 1분 안에 위 주소에 자동 반영됩니다.
 
-약국 카운터 PC · 조제실 PC · 개인 폰에서 바로 열어 쓰는 사내 포털입니다.
-`index.html` **한 파일**로 화면이 동작하며(외부 라이브러리·인터넷 연결 없음), 데이터는 브라우저 `localStorage`에 저장됩니다.
-v0.6부터 **PWA**로 설치할 수 있어 안드로이드 폰 홈 화면에 `감성약국` 아이콘이 생기고, 주소창 없이 앱처럼 열립니다.
+약국 카운터 PC · 조제실 PC · 개인 폰에서 **같은 데이터를 보고 1초 안에 서로 반영**되는 사내 포털입니다.
+데이터는 **Supabase(서울 리전) 무료 프로젝트** DB에 저장되고, 화면은 GitHub Pages의 `index.html` + `vendor/supabase.js` 두 파일로 동작합니다.
+
+## v0.8에서 바뀐 점
+
+1. **진짜 서버 로그인** — 포털 PIN·관리자 PIN을 브라우저가 아니라 **Supabase 서버 RPC가 검증**합니다.
+   - `index.html`에는 PIN 평문도 해시도 없습니다. DB에는 bcrypt 해시만 있고, 클라이언트는 `portal_config` 테이블을 읽을 수 없습니다(RLS).
+   - 기기마다 Supabase **익명 세션**을 하나 만들고, PIN을 통과한 기기만 DB 행을 읽고 쓸 수 있습니다(RLS + `portal_devices`).
+   - PIN을 10분에 15번(관리자 10번) 틀리면 잠시 막습니다.
+   - [설정]에서 PIN을 바꾸면 서버 해시가 바로 바뀌어 **3기기 모두 다음 잠금 해제부터 새 PIN**입니다.
+2. **3곳 실시간 동기화 (Supabase Realtime)** — 공지 작성·주문 추가/도착 체크·사입처 지정·시재 기록·사입처 목록이 다른 기기에 **새로고침 없이** 반영됩니다. 상단에 `🟢 실시간 동기화 중` 배지가 상태를 보여 줍니다.
+   - 쓰기는 로컬 배열 변경분만 `upsert/delete`로 올리고(변경분 diff), 받기는 `postgres_changes` 구독으로 처리합니다.
+   - DB가 비어 있는 첫 로그인 때 이 기기에 있던 데이터를 1회 자동 업로드합니다(여러 기기가 동시에 시드하지 않도록 서버가 1회만 허용).
+3. **대표 약사 폰 진짜 알람 (ntfy)** — 새 주문이 등록되면 주문을 만든 기기가 `ntfy.sh`의 **약국 비밀 토픽**으로 푸시를 보냅니다.
+   - 대표 약사 폰에 ntfy 앱으로 토픽을 구독해 두면 **포털이 꺼져 있어도** 소리·진동 알람이 옵니다(직원 PC는 구독하지 않으므로 울리지 않습니다).
+   - [설정]의 `🔔 내 폰에 진짜 알람 연결하기` 카드에서 토픽 복사 · 앱 설치 링크 · `[테스트 알람 보내기]`까지 10초 안에 끝납니다.
+   - 포털을 열어 둔 기기에서는 추가로 **Web Audio 알림음 + 브라우저 알림**이 울립니다(대표 약사 역할일 때만).
+
+### Supabase 프로젝트 정보
+
+| 항목 | 값 |
+| --- | --- |
+| 프로젝트 | `gamsung-portal` (조직 `gamsung-pharmacy`, Free, Northeast Asia (Seoul) `ap-northeast-2`) |
+| Project URL | `https://dvguhjohruxjlynysams.supabase.co` |
+| 클라이언트 키 | publishable 키(공개되어도 안전, `index.html`의 `CLOUD.key`) — **service_role 키는 절대 넣지 않았습니다** |
+| 테이블 | `portal_config`(PIN 해시·ntfy 토픽·가게 이름) · `portal_notices` · `portal_orders` · `portal_cash_logs` · `portal_vendors` · `portal_devices` · `portal_auth_attempts` |
+| RPC | `verify_portal_session` · `portal_status` · `verify_admin_pin` · `update_portal_pins` · `revoke_portal_device` · `portal_seed` |
+| Realtime | 위 4개 데이터 테이블을 `supabase_realtime` publication에 추가, `replica identity full` |
+
+> DB 비밀번호와 프로젝트 관리용 토큰은 포털 코드에 없습니다. ntfy 토픽은 PIN을 통과한 기기에서만 받아 오고(서버 RPC), 기기에는 안내 카드용으로만 저장됩니다.
+
+## 재배포
+
+```bash
+cp pharmacy-portal/index.html pharmacy-portal/sw.js work/gsportal-deploy/
+bash work/deploy-gsportal.sh        # push + Pages 상태·실제 URL 검증
+```
 
 ## 열기
 
-- PC: `index.html` 더블클릭 (Chrome/Edge 권장)
-- 폰: 파일을 열거나, 호스팅 주소(`https://…`)로 접속
-- 데모 PIN(포털 잠금): **0000** · 데모 **관리자 2차 PIN: 9999** (둘 다 설정에서 변경)
-- 잠금 화면은 [설정]에서 끄고 켤 수 있고, 체크 해제 시 새로고침하면 다시 PIN을 묻습니다.
+- PC: `index.html` 더블클릭 (Chrome/Edge 권장) — 이 경우 서버 연결은 되지만 PWA 설치는 안 됩니다.
+- 폰: 호스팅 주소(`https://…`)로 접속 → 홈 화면에 추가
+- 초기 PIN: 포털 **0000** · 관리자 **9999** ([설정 → PIN 변경]에서 서버에서 바로 변경)
+- 잠금 화면은 [설정]에서 끄고 켤 수 있습니다. 끄더라도 서버 인증이 없으면 데이터는 열리지 않습니다.
 
 ## v0.7에서 바뀐 점
 
@@ -102,24 +136,23 @@ POS 현금 매출에는 잡히지만 금고에 현금이 들어오지 않는 두
 
 | 역할 | 누가 쓰나 | 새 주문 알림 |
 | --- | --- | --- |
-| `직원 PC` (기본값) | 카운터·조제실 PC, 직원 폰 | **꺼짐** — 배너도 브라우저 알림도 뜨지 않음 |
-| `대표 약사` | 대표 약사(산호 님) 폰 | **켜짐** — 상단 배너 + (권한 허용 시) 브라우저 알림 |
+| `직원 PC` (기본값) | 카운터·조제실 PC, 직원 폰 | **꺼짐** — 배너·소리·브라우저 알림이 뜨지 않음 (대표 약사 폰으로 ntfy 푸시만 보냄) |
+| `대표 약사` | 대표 약사(산호 님) 폰 | **켜짐** — ntfy 앱 알람 + 상단 배너 + 소리 + (권한 허용 시) 브라우저 알림 |
 
 - 기기 역할(`staff`/`owner`)과 **모드**(`직원`/`관리자`)는 별개입니다. 알림은 역할이, 잠금은 모드가 담당합니다.
-- 기본값이 `직원 PC`라서, 새 기기에서 포털을 열어도 직원 PC에 알람이 뜨지 않습니다.
+- 새 주문 알림은 **주문을 만든 기기 한 곳에서만** `ntfy.sh/<비밀 토픽>`으로 한 번 보냅니다(다른 기기가 또 보내지 않음).
 - 알림 대상은 **아직 확인하지 않은 `대기` 주문**입니다. 배너의 [확인]을 누르면 그 시점까지의 알림이 꺼집니다.
-- `file://`로 열면 Chromium 계열 브라우저가 알림 권한을 막습니다(배너만 동작). 호스팅 주소(https)로 열면 브라우저 알림도 동작합니다.
+- `file://`로 열면 Chromium 계열 브라우저가 알림 권한을 막습니다(배너·소리만 동작). 호스팅 주소(https)로 열면 브라우저 알림도 동작합니다.
 
-### 서버/푸시 연동 지점 — `notifyOwnerOnNewOrder(order)`
+### 대표 약사 폰 연결 (ntfy) — 산호 님이 한 번만 하면 되는 일
 
-`index.html` 안의 `notifyOwnerOnNewOrder(order)` **한 곳만** 바꾸면 됩니다.
-서버·DB·웹푸시를 붙일 때는 이 함수 안에서
+1. 폰에 **ntfy** 앱 설치 (Android: `io.heckel.ntfy` · iPhone: `ntfy`)
+2. 앱 오른쪽 위 **＋ → Subscribe to topic** → 아래 비밀 토픽을 붙여넣기
+   `gamsung-rx-851739a6f1fe` (포털 [설정] 카드에서 `📋 복사` 가능)
+3. 포털 [설정] → `🔔 테스트 알람 보내기`로 폰이 울리는지 확인
+4. 포털을 연 기기 역할을 `📱 대표 약사`로 설정
 
-1. 새 주문 INSERT
-2. **대표 약사 구독(푸시 토큰·웹훅 URL)으로만 POST** — 예: `POST /api/push/owner  { item, qty, createdAt }`
-3. 직원 기기 구독 목록은 발송 대상에서 제외 (브로드캐스트 금지)
-
-로 바꾸면 됩니다. 규칙은 **"대표 약사 디바이스/채널로만 가는 단방향 알림"** 이고, 약국 PC로의 브로드캐스트는 넣지 않습니다.
+토픽은 서버 DB(`portal_config.ntfy_topic`)에 있고 PIN을 통과한 기기에서만 읽힙니다. 토픽을 바꾸려면 DB에서 `update portal_config set ntfy_topic='새토픽'`을 실행한 뒤 폰에서 다시 구독하면 됩니다.
 
 ## 사진 첨부 방식 (수리/고장)
 
@@ -134,21 +167,17 @@ POS 현금 매출에는 잡히지만 금고에 현금이 들어오지 않는 두
 
 ## 저장 키 (localStorage · sessionStorage)
 
-- `gsPortal.notices.v1` 공지(사진 dataURL 포함) · `gsPortal.orders.v2` **주문** · `gsPortal.history.v1` 입고 이력(약 도착 시 추가)
-- `gsPortal.records.v1` 시제 기록 · `gsPortal.settings.v1` 설정(PIN·**adminPin**·이름·역할·알림 확인 시각·**smsContacts**) · `gsPortal.draft.v1` 계산 중 입력값 · `gsPortal.unlock.v1` 잠금 해제 유효시간
-- `sessionStorage`: `gsPortal.session.v1` 잠금 해제 · `gsPortal.mode.v1` **관리자 모드(탭 세션 동안만)**
+- 이제 서버가 원본이고, localStorage는 **화면 사본(캐시)** 입니다. 서버가 응답하지 않을 때 마지막 화면을 보여 줍니다.
+- `gsPortal.notices.v1` 공지 · `gsPortal.orders.v2` 주문 · `gsPortal.records.v1` 시재 기록 · `gsPortal.history.v1` 입고 이력 · `gsPortal.settings.v1` 설정(이름·역할·알림 확인 시각·smsContacts — **PIN은 더 이상 저장하지 않습니다**) · `gsPortal.draft.v1` · `gsPortal.unlock.v1` · `gsPortal.cloud.v1`(ntfy 토픽 안내용 캐시)
+- `sessionStorage`: `gsPortal.session.v1` 잠금 해제 · `gsPortal.mode.v1` 관리자 모드 · `gsPortal.adminpin.v1` PIN 변경 요청용(탭 세션 한정)
+- Supabase 세션은 `gsPortal.auth.v1`(localStorage)에 보관되어 새로고침해도 PIN 없이 이어집니다.
 
-> 주문 키는 v0.6과 같은 `gsPortal.orders.v2`입니다. 날짜 탭은 주문의 `createdAt`만으로 계산하므로 **데이터 이전이 필요 없습니다.**
-> 처음 상태로 돌리려면 [설정 → 데이터 초기화] (관리자 PIN도 `9999`로 돌아갑니다).
+## 다음 단계 후보
 
-## 실제 연동 시 바꿀 지점
-
-- `fetchPosCash()` — POS/중계 프로그램에서 오늘 현금 매출을 받아오는 호출로 교체 (지금은 예시 342,500원 반환)
-- `store.get / store.set` — 서버 DB API(fetch)로 교체하면 여러 기기에서 같은 공지·주문을 공유
-- `notifyOwnerOnNewOrder(order)` — 위 설명대로 대표 약사 전용 푸시/웹훅 발송
-- `SAMPLE_HISTORY` — 도매·POS 실제 입고 이력으로 교체 (현재는 내장 샘플 13건)
-- `adminStripHTML()` 안의 `바로팜 자동 발주` 버튼 — 도매몰 주문 API 연결 지점 (문자 발주는 `sms:` 링크라 별도 연동 없이 동작)
-- `settings.adminPin` — 실제 운영에서는 서버에서 검증해야 합니다(지금은 브라우저 저장값과 비교하는 데모)
+- `fetchPosCash()` — POS/중계 프로그램에서 오늘 현금 매출을 받아오는 호출로 교체 (지금은 예시 342,500원)
+- `바로팜 자동 발주` — 도매몰 주문 API 연결 지점 (문자 발주는 `sms:` 링크라 별도 연동 없이 동작)
+- 거래처 전화번호를 `portal_vendors.phone`에 저장해 3기기가 같이 쓰도록 확장
+- 무료 플랜은 7일 미접속 시 프로젝트가 일시정지되므로, 매일 한 번은 포털을 여는 것이 좋습니다(정지 시 대시보드에서 Restore).
 
 ## 미리보기
 
