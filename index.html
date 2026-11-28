@@ -1777,6 +1777,16 @@ body.cash-active .mobile-tally{display:flex}
       </div>
     </div>
 
+    <div class="setting">
+      <div class="setting-row">
+        <div>
+          <b>이 기기 서버 연결 해제 (로그아웃)</b>
+          <p>이 기기의 서버 접근 권한을 지금 지웁니다. 잃어버린 기기·직원 퇴사 때 쓰세요. 다시 쓰려면 포털 PIN이 필요합니다.</p>
+        </div>
+        <button type="button" class="btn danger small" id="btnRevokeDevice">연결 해제</button>
+      </div>
+    </div>
+
     <div class="setting" style="text-align:center;padding-bottom:0">
       <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
     </div>
@@ -5280,6 +5290,28 @@ body.cash-active .mobile-tally{display:flex}
     [KEYS.notices, KEYS.records, KEYS.orders, KEYS.history, KEYS.settings, KEYS.draft, KEYS.unlock, KEYS.tab, CLOUD_CACHE_KEY].forEach(function (k) { store.remove(k); });
     session.remove(KEYS.session);
     location.reload();
+  });
+
+  /* 이 기기의 서버 접근 권한을 거둬들입니다(잃어버린 기기·퇴사 대응) */
+  var btnRevokeDevice = document.getElementById('btnRevokeDevice');
+  if (btnRevokeDevice) btnRevokeDevice.addEventListener('click', function () {
+    if (!window.confirm('이 기기의 서버 접근 권한을 지금 지웁니다.\n다시 쓰려면 포털 PIN이 필요합니다. 계속할까요?')) return;
+    btnRevokeDevice.disabled = true;
+    cloudRpc('revoke_portal_device')
+      .catch(function () { return null; })
+      .then(function () {
+        var sb = cloudClient();
+        var done = function () {
+          CLOUD.ok = false;
+          store.remove(KEYS.unlock);
+          session.remove(KEYS.session);
+          session.remove(ADMIN_PIN_KEY);
+          showLock();
+          setPinMessage('이 기기의 서버 연결을 해제했습니다. 다시 쓰려면 PIN을 입력하세요.', false);
+        };
+        if (sb && sb.auth && sb.auth.signOut) sb.auth.signOut().then(done, done);
+        else done();
+      });
   });
 
   document.addEventListener('keydown', function (e) {
