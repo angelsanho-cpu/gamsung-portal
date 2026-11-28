@@ -3920,10 +3920,12 @@ body.cash-active .mobile-tally{display:flex}
   var oeMemo = document.getElementById('oeMemo');
   var oeWhen = document.getElementById('oeWhen');
   var editingOrderId = null;
+  var oeOpenedAt = 0;
   var LP_MS = 450;
 
   function openOrderEdit(o) {
     if (!o) return;
+    oeOpenedAt = Date.now();
     editingOrderId = o.id;
     oeItem.value = o.item || '';
     oeQty.value = o.qty || '';
@@ -3981,9 +3983,20 @@ body.cash-active .mobile-tally{display:flex}
     });
     document.getElementById('btnOrderEditClose').addEventListener('click', closeOrderEdit);
     document.getElementById('btnOrderEditCancel').addEventListener('click', closeOrderEdit);
-    orderEditModal.addEventListener('click', function (e) {
-      if (e.target === orderEditModal) closeOrderEdit();
+    /* 바깥을 누르면 닫기 — 꾹 누르기로 열린 직후 손을 떼는 click이 모달을 닫거나
+       버튼을 누르지 않도록 열린 직후의 click은 한 번 삼킵니다. */
+    orderEditModal.addEventListener('pointerdown', function (e) {
+      if (e.target !== orderEditModal) return;
+      if (Date.now() - oeOpenedAt < 500) return;
+      closeOrderEdit();
     });
+    document.addEventListener('click', function (e) {
+      if (!orderEditModal || orderEditModal.hidden) return;
+      if (Date.now() - oeOpenedAt > 500) return;
+      if (!orderEditModal.contains(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
   }
 
   /* --- 꾹 누르기 감지 --- */
