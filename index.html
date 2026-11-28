@@ -2260,13 +2260,17 @@ body.cash-active .mobile-tally{display:flex}
     }
   }
 
-  /* 로컬 배열 변경분만 서버로 올립니다(공지·주문·시재·사입처) */
+  /* 로컬 배열 변경분만 서버로 올립니다(공지·주문·시재·사입처)
+     · 전송이 실패하면 syncState를 '보내기 직전의 서버 상태'로 되돌립니다. null로 비우면
+       다음 저장 때 diff가 전부 신규(upsert)로만 계산돼서, 그 사이에 지운 행의 삭제가
+       서버로 전달되지 않고 남기 때문입니다. (같은 diff를 다시 보내는 것은 idempotent) */
   function cloudPush(kind, rows, mapRow) {
     var sb = cloudClient();
     if (!sb || !CLOUD.ok) return Promise.resolve(false);
-    var diff;
+    var diff, prevSnap;
     if (kind === 'vendors') {
-      var prevV = syncState.vendors || {};
+      prevSnap = syncState.vendors || {};
+      var prevV = prevSnap;
       var nowV = snapNames(rows);
       diff = {
         upserts: rows.filter(function (v) { return !prevV[v]; }),
@@ -2274,6 +2278,7 @@ body.cash-active .mobile-tally{display:flex}
       };
       syncState.vendors = nowV;
     } else {
+      prevSnap = syncState[kind];
       diff = diffRows(syncState[kind], rows);
       syncState[kind] = snapRows(rows);
     }
@@ -2301,7 +2306,7 @@ body.cash-active .mobile-tally{display:flex}
       if (CLOUD.state !== 'live') setCloudBadge('live');
       return true;
     }).catch(function (e) {
-      syncState[kind] = null;   /* 실패분은 다음 저장 때 다시 올립니다 */
+      syncState[kind] = (prevSnap === undefined) ? null : prevSnap;  /* 실패분은 다음 저장 때 같은 diff로 재전송 */
       cloudWriteError(e);
       return false;
     });
