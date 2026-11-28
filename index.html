@@ -1201,7 +1201,36 @@ body.cash-active .mobile-tally{display:flex}
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* =========================================================
+   실시간 동기화 배지 · ntfy 알람 카드 (v0.8)
+   ========================================================= */
+.sync-badge{
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+  font-size:11.5px;font-weight:800;letter-spacing:-.01em;
+  border-radius:999px;padding:6px 10px;border:1px solid var(--line-strong);
+  background:#fff;color:var(--muted);cursor:default;
+}
+.sync-badge.live{border-color:#bfe6d2;background:var(--ok-soft);color:#0b6b43}
+.sync-badge.connecting{border-color:#f2e0bd;background:var(--amber-soft);color:#8a5306}
+.sync-badge.error{border-color:#f6cfc8;background:var(--short-soft);color:var(--short)}
+@media (max-width:700px){ .sync-badge .sb-long{display:none} }
+
+.alarm-setup{margin-top:10px}
+.alarm-topic-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.alarm-topic-row code{
+  flex:1 1 auto;min-width:0;overflow:auto;white-space:nowrap;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;
+  background:#f4f8f6;border:1px dashed var(--line-strong);border-radius:10px;
+  padding:9px 11px;color:#1d3a32;
+}
+.alarm-links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.alarm-links .btn{text-decoration:none}
+.alarm-steps{margin:8px 0 0 18px;padding:0;font-size:12px;line-height:1.7;color:var(--muted)}
+.alarm-steps b{color:#2b4a41}
+.alarm-card-warn{margin-top:8px;font-size:11.5px;font-weight:700;color:#8a5306}
 </style>
+<script src="vendor/supabase.js"></script>
 </head>
 <body class="is-locked">
 
@@ -1224,7 +1253,7 @@ body.cash-active .mobile-tally{display:flex}
     <div class="pin-dots" id="pinDots" aria-hidden="true">
       <span></span><span></span><span></span><span></span>
     </div>
-    <p class="pin-msg" id="pinMsg">데모 PIN은 <b>0000</b> 입니다</p>
+    <p class="pin-msg" id="pinMsg">관리자에게 받은 PIN 4자리를 입력하세요.</p>
 
     <div class="keypad" id="keypad">
       <button type="button" data-key="1">1</button>
@@ -1266,6 +1295,7 @@ body.cash-active .mobile-tally{display:flex}
           </div>
         </div>
         <div class="top-actions">
+          <span class="sync-badge connecting" id="syncBadge" title="실시간 동기화 상태" aria-live="polite">🟡 연결 중…</span>
           <button type="button" class="mode-badge" id="btnModeBadge" aria-live="polite"
                   title="눌러서 관리자 모드로 전환 (2차 PIN)"><span class="mb-emoji" id="modeEmoji">👤</span><span class="mb-long" id="modeLong">직원 모드</span><span class="mb-short" id="modeShort">직원</span></button>
           <button type="button" class="btn ghost admin-lock" id="btnAdminLock" hidden>🔒 <span class="btn-label">직원 모드로 잠그기</span></button>
@@ -1689,11 +1719,39 @@ body.cash-active .mobile-tally{display:flex}
       <button type="button" class="btn ghost small" id="btnNotifyTest2" style="margin-top:10px">🔔 대표 약사 알림 (브라우저 알림 테스트)</button>
     </div>
 
+    <div class="setting" id="alarmCard">
+      <div class="setting-row">
+        <div>
+          <b>🔔 내 폰에 진짜 알람 연결하기 (ntfy)</b>
+          <p>새 주문이 들어오면 <b>포털을 꺼 두어도</b> 대표 약사님 폰이 카톡처럼 소리·진동으로 울립니다. 아래 비밀 토픽을 ntfy 앱에 한 번만 구독하면 끝입니다.</p>
+        </div>
+      </div>
+      <div class="alarm-setup">
+        <div class="alarm-topic-row">
+          <code id="ntfyTopicText">로그인하면 표시됩니다</code>
+          <button type="button" class="btn ghost small" id="btnCopyTopic">📋 복사</button>
+        </div>
+        <div class="alarm-links">
+          <a class="btn ghost small" id="ntfyAppLink" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">📱 Android 앱</a>
+          <a class="btn ghost small" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">🍎 iPhone 앱</a>
+          <a class="btn ghost small" id="ntfyTopicLink" href="https://ntfy.sh/" target="_blank" rel="noopener">🌐 토픽 주소 열기</a>
+        </div>
+        <ol class="alarm-steps">
+          <li>ntfy 앱 설치 → 앱 오른쪽 위 <b>+</b> → <b>Subscribe to topic</b></li>
+          <li>토픽 칸에 위 코드를 붙여넣고 <b>Subscribe</b></li>
+          <li>아래 <b>[테스트 알람 보내기]</b>로 폰이 울리는지 확인</li>
+          <li>이 기기는 <b>📱 대표 약사(알람 받기)</b>로, 직원 PC는 <b>🖥️ 직원 PC(알람 끔)</b>로 두세요</li>
+        </ol>
+        <button type="button" class="btn primary small" id="btnSendTestPush" style="margin-top:10px">🔔 테스트 알람 보내기</button>
+        <p class="alarm-card-warn" id="alarmCardWarn" hidden></p>
+      </div>
+    </div>
+
     <div class="setting">
       <div class="setting-row">
         <div>
           <b>PIN 변경</b>
-          <p>숫자 4자리. 데모 기본값은 0000입니다.</p>
+          <p>숫자 4자리. 바꾸면 <b>카운터·조제실·폰 3곳 모두</b> 다음 잠금 해제부터 새 PIN을 쓰게 됩니다. (관리자 모드에서만)</p>
         </div>
         <input type="text" id="setPin" inputmode="numeric" maxlength="4" placeholder="새 PIN" autocomplete="off">
       </div>
@@ -1703,7 +1761,7 @@ body.cash-active .mobile-tally{display:flex}
       <div class="setting-row">
         <div>
           <b>관리자 2차 PIN</b>
-          <p id="adminPinSettingNote">관리자 모드 전환에 쓰는 숫자 4자리입니다. (데모 기본값 9999)</p>
+          <p id="adminPinSettingNote">관리자 모드 전환에 쓰는 숫자 4자리입니다. (관리자 모드에서만 변경)</p>
         </div>
         <input type="text" id="setAdminPin" inputmode="numeric" maxlength="4" placeholder="새 PIN" autocomplete="off">
       </div>
@@ -1712,15 +1770,15 @@ body.cash-active .mobile-tally{display:flex}
     <div class="setting">
       <div class="setting-row">
         <div>
-          <b>데이터 초기화</b>
-          <p>공지·시제 기록·설정을 모두 지우고 처음 상태로 돌립니다.</p>
+          <b>이 기기 캐시 지우기</b>
+          <p>이 브라우저에 저장된 화면 사본만 지웁니다. <b>서버(3기기 공통) 데이터는 그대로</b> 남습니다.</p>
         </div>
         <button type="button" class="btn danger small" id="btnReset">초기화</button>
       </div>
     </div>
 
     <div class="setting" style="text-align:center;padding-bottom:0">
-      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · 프로토타입 v0.7<br>단일 HTML 파일 · 외부 전송 없음</p>
+      <p style="font-size:11.5px;color:#9aaba5">감성약국 직원 포털 · v0.8 (실시간 동기화)<br>Supabase 실시간 DB · 서버 PIN 검증 · ntfy 알람</p>
     </div>
   </div>
 </div>
@@ -1738,7 +1796,7 @@ body.cash-active .mobile-tally{display:flex}
     <div class="pin-dots" id="adminPinDots" aria-hidden="true">
       <span></span><span></span><span></span><span></span>
     </div>
-    <p class="pin-msg" id="adminPinMsg">데모 기본 PIN은 <b>9999</b> 입니다</p>
+    <p class="pin-msg" id="adminPinMsg">관리자 PIN 4자리를 입력해 주세요.</p>
 
     <div class="keypad" id="adminKeypad">
       <button type="button" data-key="1">1</button>
@@ -1810,6 +1868,13 @@ body.cash-active .mobile-tally{display:flex}
 (function () {
   'use strict';
 
+  /* 진단용: 이 스크립트가 정상적으로 파싱·실행됐는지 확인하는 표식 */
+  window.__gsScriptLoaded = true;
+  window.__gsErrors = [];
+  window.addEventListener('error', function (e) {
+    try { window.__gsErrors.push(String((e && e.message) || 'error')); } catch (ignored) {}
+  });
+
   /* =========================================================
      저장소 — 지금은 브라우저 localStorage.
      서버(DB) 연동 시 이 객체의 get/set만 fetch 호출로 바꾸면 됩니다.
@@ -1856,6 +1921,478 @@ body.cash-active .mobile-tally{display:flex}
       return true;
     } catch (e) { return false; }
   })();
+
+  /* =========================================================
+     CLOUD — Supabase 실시간 DB · 서버 PIN 인증 · ntfy 알람 (v0.8)
+     ---------------------------------------------------------
+     · 아래 anon(publishable) 키는 공개되어도 되는 키입니다. 실제 데이터는
+       서버 RLS가 막고 있어서, 포털 PIN을 서버 RPC로 확인받은 기기만 읽고 쓸 수 있습니다.
+     · PIN 원문·해시는 이 파일에 없습니다(서버 DB에 bcrypt 해시로만 보관).
+     ========================================================= */
+  var CLOUD = {
+    url: 'https://dvguhjohruxjlynysams.supabase.co',
+    key: 'sb_publishable_-jX_Oqp3PZ1ZOseT0dbODg_6iUHSsol',
+    sb: null,
+    ok: false,          /* 이 기기가 서버 인증을 통과했는가 */
+    topic: '',          /* ntfy 비밀 토픽 — 서버에서 PIN 확인 후에만 받아 옵니다 */
+    storeName: '감성약국',
+    channel: null,
+    state: 'off',
+    lastError: ''
+  };
+  var CLOUD_CACHE_KEY = 'gsPortal.cloud.v1';
+  var TABLE_OF = {
+    notices: 'portal_notices',
+    orders: 'portal_orders',
+    records: 'portal_cash_logs',
+    vendors: 'portal_vendors'
+  };
+  var syncState = { notices: null, orders: null, records: null, vendors: null };
+
+  (function restoreCloudCache() {
+    var c = store.get(CLOUD_CACHE_KEY, null);
+    if (c && c.topic) { CLOUD.topic = c.topic; CLOUD.storeName = c.store || CLOUD.storeName; }
+  })();
+
+  function snapRows(rows) {
+    var out = {};
+    (rows || []).forEach(function (r) { if (r && r.id) out[r.id] = JSON.stringify(r); });
+    return out;
+  }
+  function snapNames(names) {
+    var out = {};
+    (names || []).forEach(function (n) { out[n] = 1; });
+    return out;
+  }
+  function diffRows(prev, next) {
+    var p = prev || {}, seen = {}, upserts = [], deletes = [];
+    (next || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      seen[r.id] = 1;
+      if (p[r.id] !== JSON.stringify(r)) upserts.push(r);
+    });
+    Object.keys(p).forEach(function (id) { if (!seen[id]) deletes.push(id); });
+    return { upserts: upserts, deletes: deletes };
+  }
+  function sortByDesc(rows, field) {
+    return (rows || []).slice().sort(function (a, b) {
+      return (Number(b && b[field]) || 0) - (Number(a && a[field]) || 0);
+    });
+  }
+
+  function cloudClient() {
+    if (CLOUD.sb) return CLOUD.sb;
+    if (!window.supabase || !window.supabase.createClient) return null;
+    CLOUD.sb = window.supabase.createClient(CLOUD.url, CLOUD.key, {
+      auth: {
+        storageKey: 'gsPortal.auth.v1',
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false
+      }
+    });
+    return CLOUD.sb;
+  }
+
+  /* 각 기기에 익명 세션을 하나 만들어 둡니다 (이 세션이 RLS 신분증이 됩니다) */
+  function cloudEnsureSession() {
+    var sb = cloudClient();
+    if (!sb) return Promise.reject(new Error('SDK 없음'));
+    return sb.auth.getSession().then(function (r) {
+      var s = r && r.data && r.data.session;
+      if (s) return s;
+      return sb.auth.signInAnonymously().then(function (res) {
+        if (res.error) throw res.error;
+        return res.data.session;
+      });
+    });
+  }
+
+  function cloudRpc(fn, args) {
+    var sb = cloudClient();
+    if (!sb) return Promise.reject(new Error('SDK 없음'));
+    return sb.rpc(fn, args || {}).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || {};
+    });
+  }
+
+  function setCloudIdentity(res) {
+    if (!res) return;
+    if (res.store_name) CLOUD.storeName = res.store_name;
+    if (res.ntfy_topic) CLOUD.topic = res.ntfy_topic;
+    store.set(CLOUD_CACHE_KEY, { topic: CLOUD.topic, store: CLOUD.storeName });
+    applyStoreName();
+    fillAlarmCard();
+  }
+
+  function applyStoreName() {
+    var name = CLOUD.storeName || '감성약국';
+    document.title = name + ' 포털';
+    var el = document.querySelector('.brand-title');
+    if (el) el.textContent = name + ' 직원 포털';
+    var lt = document.getElementById('lockTitle');
+    if (lt) lt.textContent = name + ' 직원 포털';
+  }
+
+  function setCloudBadge(state, note) {
+    CLOUD.state = state;
+    var el = document.getElementById('syncBadge');
+    if (!el) return;
+    if (state === 'live') {
+      el.className = 'sync-badge live';
+      el.textContent = '🟢 실시간 동기화 중';
+      el.title = '카운터·조제실·폰이 같은 데이터를 보고 있습니다.';
+    } else if (state === 'connecting') {
+      el.className = 'sync-badge connecting';
+      el.textContent = '🟡 연결 중…';
+      el.title = '서버에 연결하는 중입니다.';
+    } else if (state === 'error') {
+      el.className = 'sync-badge error';
+      el.textContent = '🔴 연결 끊김';
+      el.title = note || '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    } else {
+      el.className = 'sync-badge';
+      el.textContent = '⚪ 오프라인';
+      el.title = '서버에 연결되지 않았습니다.';
+    }
+  }
+
+  var lastCloudWriteToast = 0;
+  function cloudWriteError(e) {
+    CLOUD.lastError = (e && (e.message || e.error_description)) || String(e || 'error');
+    setCloudBadge('error', '저장 실패: ' + CLOUD.lastError);
+    var now = Date.now();
+    if (now - lastCloudWriteToast > 8000) {
+      lastCloudWriteToast = now;
+      toast('⚠️ 서버 저장에 실패했습니다. 이 기기에는 저장했지만 다른 기기로는 전송되지 않았습니다.');
+    }
+  }
+
+  /* 로컬 배열 변경분만 서버로 올립니다(공지·주문·시재·사입처) */
+  function cloudPush(kind, rows, mapRow) {
+    var sb = cloudClient();
+    if (!sb || !CLOUD.ok) return Promise.resolve(false);
+    var diff;
+    if (kind === 'vendors') {
+      var prevV = syncState.vendors || {};
+      var nowV = snapNames(rows);
+      diff = {
+        upserts: rows.filter(function (v) { return !prevV[v]; }),
+        deletes: Object.keys(prevV).filter(function (v) { return !nowV[v]; })
+      };
+      syncState.vendors = nowV;
+    } else {
+      diff = diffRows(syncState[kind], rows);
+      syncState[kind] = snapRows(rows);
+    }
+    if (!diff.upserts.length && !diff.deletes.length) return Promise.resolve(true);
+
+    var chain = Promise.resolve();
+    if (diff.upserts.length) {
+      var payload = diff.upserts.map(function (r) {
+        return kind === 'vendors' ? { id: r, name: r } : mapRow(r);
+      });
+      chain = chain.then(function () {
+        return sb.from(TABLE_OF[kind]).upsert(payload, { onConflict: 'id' }).then(function (res) {
+          if (res.error) throw res.error;
+        });
+      });
+    }
+    if (diff.deletes.length) {
+      chain = chain.then(function () {
+        return sb.from(TABLE_OF[kind]).delete().in('id', diff.deletes).then(function (res) {
+          if (res.error) throw res.error;
+        });
+      });
+    }
+    return chain.then(function () {
+      if (CLOUD.state !== 'live') setCloudBadge('live');
+      return true;
+    }).catch(function (e) {
+      syncState[kind] = null;   /* 실패분은 다음 저장 때 다시 올립니다 */
+      cloudWriteError(e);
+      return false;
+    });
+  }
+
+  function mapNoticeRow(n) { return { id: n.id, data: n }; }
+  function mapOrderRow(o) { return { id: o.id, order_date: isoDate(new Date(Number(o.createdAt) || Date.now())), data: o }; }
+  function mapCashRow(r) { return { id: r.id, log_date: isoDate(new Date(Number(r.at) || Date.now())), data: r }; }
+
+  /* 서버에서 전체 데이터 받아오기 (+ 비어 있으면 이 기기 데이터를 1회 시드) */
+  function cloudLoadAll() {
+    var sb = cloudClient();
+    if (!sb) return Promise.reject(new Error('SDK 없음'));
+    var before = {
+      notices: notices.slice(), orders: orders.slice(), records: records.slice(), vendors: VENDORS.slice()
+    };
+    return Promise.all([
+      sb.from('portal_notices').select('id,data'),
+      sb.from('portal_orders').select('id,data'),
+      sb.from('portal_cash_logs').select('id,data'),
+      sb.from('portal_vendors').select('id,name')
+    ]).then(function (rs) {
+      for (var i = 0; i < rs.length; i++) { if (rs[i].error) throw rs[i].error; }
+      var sNotices = (rs[0].data || []).map(function (r) { return r.data; });
+      var sOrders = (rs[1].data || []).map(function (r) { return r.data; });
+      var sRecords = (rs[2].data || []).map(function (r) { return r.data; });
+      var sVendors = (rs[3].data || []).map(function (r) { return r.name || r.id; });
+
+      if (!sNotices.length && !sOrders.length && !sRecords.length &&
+          (before.notices.length || before.orders.length || before.records.length)) {
+        var payload = {
+          notices: toRowMap(before.notices),
+          orders: toRowMap(before.orders),
+          cash: toRowMap(before.records),
+          vendors: (before.vendors.length ? before.vendors : VENDORS).reduce(function (m, v) { m[v] = v; return m; }, {})
+        };
+        return cloudRpc('portal_seed', { p_payload: payload })
+          .catch(function () { return null; })
+          .then(function () { return cloudLoadAll(); });
+      }
+
+      notices = sortByDesc(sNotices, 'createdAt');
+      orders = sortByDesc(sOrders, 'createdAt');
+      records = sortByDesc(sRecords, 'at');
+      if (sVendors.length) {
+        VENDORS.length = 0;
+        sVendors.sort().forEach(function (v) { VENDORS.push(v); });
+      }
+      normalizeOrders();
+
+      syncState.notices = snapRows(notices);
+      syncState.orders = snapRows(orders);
+      syncState.records = snapRows(records);
+      syncState.vendors = snapNames(VENDORS);
+
+      store.set(KEYS.notices, notices);
+      store.set(KEYS.orders, orders);
+      store.set(KEYS.records, records);
+      renderAll();
+      return true;
+    });
+  }
+  function toRowMap(rows) {
+    var m = {};
+    (rows || []).forEach(function (r) { if (r && r.id) m[r.id] = r; });
+    return m;
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderRecords();
+    renderOrders();
+    recalc();
+    renderRoleStrip();
+  }
+
+  /* --- Realtime 실시간 구독 --- */
+  function subscribeCloud() {
+    var sb = cloudClient();
+    if (!sb || CLOUD.channel) return;
+    CLOUD.channel = sb.channel('gs-portal-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'portal_notices' }, function (p) {
+        applyRealtimeRow('notices', p.eventType, p.new, p.old);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'portal_orders' }, function (p) {
+        applyRealtimeRow('orders', p.eventType, p.new, p.old);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'portal_cash_logs' }, function (p) {
+        applyRealtimeRow('records', p.eventType, p.new, p.old);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'portal_vendors' }, function (p) {
+        applyRealtimeRow('vendors', p.eventType, p.new, p.old);
+      })
+      .subscribe(function (status) {
+        if (status === 'SUBSCRIBED') setCloudBadge('live');
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setCloudBadge('error', '실시간 연결이 끊겼습니다. 화면을 새로 고침하면 다시 연결됩니다.');
+        } else setCloudBadge('connecting');
+      });
+  }
+
+  function findIndexById(arr, id) {
+    for (var i = 0; i < arr.length; i++) { if (arr[i] && arr[i].id === id) return i; }
+    return -1;
+  }
+
+  function applyRealtimeRow(kind, ev, row, old) {
+    if (kind === 'vendors') {
+      var name = (row && (row.name || row.id)) || (old && old.id);
+      if (!name) return;
+      if (ev === 'DELETE') {
+        var vi = VENDORS.indexOf(name);
+        if (vi >= 0) VENDORS.splice(vi, 1);
+      } else if (VENDORS.indexOf(name) < 0) {
+        VENDORS.push(name);
+      }
+      syncState.vendors = snapNames(VENDORS);
+      renderOrders();
+      return;
+    }
+
+    var arr = kind === 'notices' ? notices : (kind === 'orders' ? orders : records);
+    var id = (ev === 'DELETE') ? (old && old.id) : ((row && row.data && row.data.id) || (row && row.id));
+    if (!id) return;
+    var idx = findIndexById(arr, id);
+    var isNew = (ev !== 'DELETE' && idx < 0);
+
+    if (ev === 'DELETE') {
+      if (idx < 0) return;
+      arr.splice(idx, 1);
+    } else {
+      var obj = row && row.data;
+      if (!obj) return;
+      if (idx >= 0) arr[idx] = obj; else arr.unshift(obj);
+      if (kind === 'orders' && isNew) { announceNewOrder(obj, 'remote'); }
+    }
+
+    if (kind === 'notices') {
+      syncState.notices = snapRows(notices);
+      store.set(KEYS.notices, notices);
+      renderBoard();
+    } else if (kind === 'orders') {
+      syncState.orders = snapRows(orders);
+      store.set(KEYS.orders, orders);
+      renderOrders();
+    } else {
+      syncState.records = snapRows(records);
+      store.set(KEYS.records, records);
+      renderRecords();
+    }
+  }
+
+  /* --- 서버 로그인 --- */
+  function cloudLogin(pinValue) {
+    return cloudEnsureSession()
+      .then(function () { return cloudRpc('verify_portal_session', { p_pin: pinValue }); })
+      .then(function (res) {
+        if (!res || !res.ok) return res || {};
+        CLOUD.ok = true;
+        setCloudIdentity(res);
+        setCloudBadge('connecting');
+        return cloudLoadAll()
+          .catch(function (e) { cloudWriteError(e); })
+          .then(function () {
+            subscribeCloud();
+            if (CLOUD.state !== 'error') setCloudBadge('live');
+            return res;
+          });
+      });
+  }
+
+  /* 새로고침 후: 저장된 익명 세션 + 기기 인증이 살아 있으면 PIN 없이 이어집니다 */
+  function cloudResume() {
+    return cloudEnsureSession()
+      .then(function () { return cloudRpc('portal_status'); })
+      .then(function (res) {
+        if (!res || !res.ok) return false;
+        CLOUD.ok = true;
+        setCloudIdentity(res);
+        setCloudBadge('connecting');
+        return cloudLoadAll()
+          .catch(function (e) { cloudWriteError(e); })
+          .then(function () {
+            subscribeCloud();
+            if (CLOUD.state !== 'error') setCloudBadge('live');
+            return true;
+          });
+      })
+      .catch(function (e) {
+        CLOUD.lastError = (e && (e.message || e.error_description)) || String(e || '');
+        setCloudBadge('error', CLOUD.lastError);
+        return false;
+      });
+  }
+
+  /* --- 알람: ntfy 푸시 + 이 기기 소리/알림 --- */
+  var audioCtx = null;
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+  function playAlarmChime() {
+    try {
+      unlockAudio();
+      if (!audioCtx) return;
+      var t0 = audioCtx.currentTime;
+      [[880, 0], [1174.66, 0.2], [1567.98, 0.4]].forEach(function (p) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = p[0];
+        g.gain.setValueAtTime(0.0001, t0 + p[1]);
+        g.gain.exponentialRampToValueAtTime(0.25, t0 + p[1] + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + p[1] + 0.3);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + p[1]); o.stop(t0 + p[1] + 0.32);
+      });
+    } catch (e) {}
+  }
+
+  function ntfySend(title, message) {
+    if (!CLOUD.topic) return Promise.resolve(false);
+    var body = {
+      topic: CLOUD.topic,
+      title: title,
+      message: message,
+      priority: 5,
+      tags: ['pill'],
+      click: location.href
+    };
+    return fetch('https://ntfy.sh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+
+  function announceNewOrder(order, source) {
+    if (!order) return;
+    var title = (CLOUD.storeName || '감성약국') + ' · 새 주문 요청';
+    var body = '「' + (order.item || '') + '」' + (order.qty ? ' · ' + order.qty : '');
+    if (!isOwnerDevice()) ntfySend(title, body);   /* 직원 PC → 대표 약사 폰으로 푸시 */
+    if (isOwnerDevice()) {                          /* 대표 약사 기기: 소리 + 브라우저 알림 */
+      playAlarmChime();
+      fireOwnerNotification(title, body);
+    }
+    if (source === 'remote') {
+      settings.ownerSeenAt = settings.ownerSeenAt || 0;
+      toast('🔔 다른 기기에서 새 주문이 들어왔습니다: ' + body);
+    }
+    renderRoleStrip();
+  }
+
+  function fillAlarmCard() {
+    var code = document.getElementById('ntfyTopicText');
+    var link = document.getElementById('ntfyTopicLink');
+    var warn = document.getElementById('alarmCardWarn');
+    if (code) code.textContent = CLOUD.topic || '로그인하면 표시됩니다';
+    if (link) link.href = CLOUD.topic ? ('https://ntfy.sh/' + encodeURIComponent(CLOUD.topic)) : 'https://ntfy.sh/';
+    if (warn) {
+      if (!CLOUD.ok) { warn.hidden = false; warn.textContent = '포털 PIN으로 로그인해야 비밀 토픽이 표시됩니다.'; }
+      else { warn.hidden = true; warn.textContent = ''; }
+    }
+  }
+
+  function sendTestPush() {
+    if (!CLOUD.ok || !CLOUD.topic) {
+      toast('먼저 포털 PIN으로 로그인해 주세요. 토픽은 로그인 후에 받아옵니다.');
+      return;
+    }
+    var title = (CLOUD.storeName || '감성약국') + ' · 테스트 알람';
+    var msg = '이렇게 알람이 옵니다. 폰에서 이 알림을 받으면 연결 완료!';
+    ntfySend(title, msg).then(function (ok) {
+      if (!ok) toast('알람 전송에 실패했습니다. 인터넷 연결을 확인해 주세요.');
+    });
+    if (isOwnerDevice()) { playAlarmChime(); fireOwnerNotification(title, msg); }
+    toast('테스트 알람을 보냈습니다. 폰의 ntfy 알림을 확인해 보세요.');
+  }
+
 
   /* =========================================================
      공통 유틸
@@ -1931,9 +2468,10 @@ body.cash-active .mobile-tally{display:flex}
   /* =========================================================
      설정
      ========================================================= */
-  /* role: 'staff' = 약국 PC(기본, 알람 끔) · 'owner' = 대표 약사 폰(알람 받기) */
+  /* role: 'staff' = 약국 PC(기본, 알람 끔) · 'owner' = 대표 약사 폰(알람 받기)
+     · PIN은 여기에 두지 않습니다 (서버 DB에서 검증) */
   var DEFAULTS = {
-    lockEnabled: true, pin: '0000', adminPin: '9999', me: '', keepUnlocked: true,
+    lockEnabled: true, me: '', keepUnlocked: true,
     role: 'staff', ownerSeenAt: 0, smsContacts: []
   };
   var settings = Object.assign({}, DEFAULTS, store.get(KEYS.settings, {}));
@@ -1946,6 +2484,7 @@ body.cash-active .mobile-tally{display:flex}
      · 관리자 전용: 사입처 지정 · 주문완료 · 품절(이월/종료) · 삭제 · 공지 고정/삭제
      ========================================================= */
   var MODE_KEY = 'gsPortal.mode.v1';
+  var ADMIN_PIN_KEY = 'gsPortal.adminpin.v1';   /* 탭 세션 한정: 관리자 PIN 변경 요청 때 재확인용 */
   var mode = session.get(MODE_KEY) === 'admin' ? 'admin' : 'staff';
   function isAdmin() { return mode === 'admin'; }
 
@@ -1954,7 +2493,7 @@ body.cash-active .mobile-tally{display:flex}
     if (mode === want) { renderMode(); return; }
     mode = want;
     if (mode === 'admin') session.set(MODE_KEY, 'admin');
-    else session.remove(MODE_KEY);
+    else { session.remove(MODE_KEY); session.remove(ADMIN_PIN_KEY); }
     drawerOpenReset();
     renderMode();
     renderBoard();
@@ -2005,7 +2544,7 @@ body.cash-active .mobile-tally{display:flex}
     if (adminPinSettingNote) {
       adminPinSettingNote.textContent = admin
         ? '관리자 모드 전환에 쓰는 숫자 4자리입니다. 바꾸면 바로 적용됩니다.'
-        : '관리자 모드에서만 바꿀 수 있습니다. (데모 기본값 9999)';
+        : '관리자 모드에서만 바꿀 수 있습니다.';
     }
     if (orderHint) {
       orderHint.innerHTML = admin
@@ -2066,8 +2605,16 @@ body.cash-active .mobile-tally{display:flex}
   var records = store.get(KEYS.records, []);
   if (!Array.isArray(records)) records = [];
 
-  function saveNotices() { return store.set(KEYS.notices, notices); }
-  function saveRecords() { store.set(KEYS.records, records); }
+  function saveNotices() {
+    var ok = store.set(KEYS.notices, notices);
+    cloudPush('notices', notices, mapNoticeRow);
+    return ok;
+  }
+  function saveRecords() {
+    var ok = store.set(KEYS.records, records);
+    cloudPush('records', records, mapCashRow);
+    return ok;
+  }
 
   /* 사입처 기본 목록 (데이터 호환 점검에서도 쓰기 위해 먼저 선언) */
   var VENDORS = ['피코', 'HMPMALL', 'KD-SHOP', '조아제약', '바로팜'];
@@ -2120,16 +2667,19 @@ body.cash-active .mobile-tally{display:flex}
     store.set(KEYS.orders, orders);
   }
   /* 이전 버전(done 필드) 데이터 호환 */
-  orders.forEach(function (o) {
-    if (typeof o.ordered !== 'boolean') o.ordered = !!o.done;
-    if (typeof o.arrived !== 'boolean') o.arrived = false;
-    if (typeof o.vendor !== 'string') o.vendor = '';
-    if (!o.status) o.status = (o.ordered || o.arrived) ? 'ordered' : 'waiting';
-    /* 요청자(by) 필드 제거 — 주문 리스트에서 요청자를 쓰지 않습니다 */
-    if ('by' in o) delete o.by;
-    /* 직접입력 플래그 정리: 실제로는 기본 사입처 이름이면 직접입력 아님 */
-    if (o.vendorCustom && VENDORS.indexOf(o.vendor) >= 0) o.vendorCustom = false;
-  });
+  function normalizeOrders() {
+    orders.forEach(function (o) {
+      if (typeof o.ordered !== 'boolean') o.ordered = !!o.done;
+      if (typeof o.arrived !== 'boolean') o.arrived = false;
+      if (typeof o.vendor !== 'string') o.vendor = '';
+      if (!o.status) o.status = (o.ordered || o.arrived) ? 'ordered' : 'waiting';
+      /* 요청자(by) 필드 제거 — 주문 리스트에서 요청자를 쓰지 않습니다 */
+      if ('by' in o) delete o.by;
+      /* 직접입력 플래그 정리: 실제로는 기본 사입처 이름이면 직접입력 아님 */
+      if (o.vendorCustom && VENDORS.indexOf(o.vendor) >= 0) o.vendorCustom = false;
+    });
+  }
+  normalizeOrders();
 
   /* =========================================================
      화면 요소
@@ -2289,7 +2839,7 @@ body.cash-active .mobile-tally{display:flex}
     if (mode === 'admin') setMode('staff', true);
     pin = '';
     renderDots();
-    setPinMessage('데모 PIN은 <b>0000</b> 입니다');
+    setPinMessage('관리자에게 받은 PIN 4자리를 입력하세요.');
     lockScreen.hidden = false;
     app.hidden = true;
     document.body.classList.add('is-locked');
@@ -2314,11 +2864,26 @@ body.cash-active .mobile-tally{display:flex}
     if (pin.length === 4) verifyPin();
   }
 
+  function lockFail(msg) {
+    var card = lockScreen.querySelector('.lock-card');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    setPinMessage(msg, true);
+    setTimeout(function () {
+      pin = '';
+      renderDots();
+      lockBusy = false;
+    }, 320);
+  }
+
+  /* PIN 확인은 이제 서버(Supabase RPC)가 합니다 — 이 파일에는 PIN이 없습니다 */
   function verifyPin() {
     lockBusy = true;
     var entered = pin;
-    setTimeout(function () {
-      if (entered === String(settings.pin || '0000')) {
+    setPinMessage('서버에서 PIN을 확인하고 있어요…');
+    cloudLogin(entered).then(function (res) {
+      if (res && res.ok) {
         if (keepUnlock.checked) {
           session.set(KEYS.session, '1');
           store.set(KEYS.unlock, { exp: Date.now() + 12 * 60 * 60 * 1000 });
@@ -2329,21 +2894,25 @@ body.cash-active .mobile-tally{display:flex}
         lockBusy = false;
         pin = '';
         renderDots();
+        setPinMessage('관리자에게 받은 PIN 4자리를 입력하세요.');
         openPortal(false);
-        setPinMessage('데모 PIN은 <b>0000</b> 입니다');
-      } else {
-        var card = lockScreen.querySelector('.lock-card');
-        card.classList.remove('shake');
-        void card.offsetWidth;
-        card.classList.add('shake');
-        setPinMessage('PIN이 맞지 않아요. 다시 입력해 주세요.', true);
-        setTimeout(function () {
-          pin = '';
-          renderDots();
-          lockBusy = false;
-        }, 320);
+        return;
       }
-    }, 120);
+      if (res && res.error === 'too_many') {
+        lockBusy = false;
+        pin = '';
+        renderDots();
+        setPinMessage('PIN을 너무 여러 번 틀렸습니다. 10분 뒤에 다시 시도해 주세요.', true);
+        return;
+      }
+      lockFail('PIN이 맞지 않아요. 다시 입력해 주세요.');
+    }).catch(function (e) {
+      lockBusy = false;
+      pin = '';
+      renderDots();
+      setPinMessage('서버에 연결하지 못했어요. 인터넷 연결을 확인한 뒤 다시 입력해 주세요.', true);
+      setCloudBadge('error', (e && (e.message || e.error_description)) || '');
+    });
   }
 
   keypad.addEventListener('click', function (e) {
@@ -3222,7 +3791,18 @@ body.cash-active .mobile-tally{display:flex}
     if (changed) store.set(KEYS.history, h);
   }
 
-  function saveOrders() { store.set(KEYS.orders, orders); }
+  function saveOrders() {
+    var prevIds = syncState.orders ? Object.keys(syncState.orders) : null;
+    store.set(KEYS.orders, orders);
+    cloudPush('orders', orders, mapOrderRow);
+    if (prevIds) {
+      orders.forEach(function (o) {
+        if (prevIds.indexOf(o.id) >= 0) return;
+        if (Date.now() - (Number(o.createdAt) || 0) > 5 * 60 * 1000) return;
+        announceNewOrder(o, 'local');
+      });
+    }
+  }
 
   function findOrder(id) {
     for (var i = 0; i < orders.length; i++) if (orders[i].id === id) return orders[i];
@@ -4068,9 +4648,7 @@ body.cash-active .mobile-tally{display:flex}
     }
     adminPinCode = '';
     renderAdminDots();
-    setAdminPinMsg(String(settings.adminPin || '9999') === '9999'
-      ? '데모 기본 PIN은 <b>9999</b> 입니다'
-      : '관리자 PIN 4자리를 입력해 주세요', false);
+    setAdminPinMsg('관리자 PIN 4자리를 입력해 주세요.', false);
     adminPinModal.hidden = false;
     document.body.style.overflow = 'hidden';
     setTimeout(function () {
@@ -4091,28 +4669,43 @@ body.cash-active .mobile-tally{display:flex}
     renderAdminDots();
     if (adminPinCode.length === 4) verifyAdminPin();
   }
+  /* 관리자 PIN도 이제 서버가 검증합니다 */
   function verifyAdminPin() {
-    if (adminPinCode === String(settings.adminPin || '9999')) {
+    var entered = adminPinCode;
+    setAdminPinMsg('서버에서 확인하고 있어요…');
+    cloudRpc('verify_admin_pin', { p_admin_pin: entered }).then(function (res) {
+      if (res && res.ok) {
+        session.set(ADMIN_PIN_KEY, entered);
+        adminPinCode = '';
+        renderAdminDots();
+        closeAdminPin();
+        setMode('admin');
+        return;
+      }
+      adminPinFails += 1;
+      var card = adminPinModal.querySelector('.modal-card');
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+      var left = Math.max(0, 5 - adminPinFails);
       adminPinCode = '';
       renderAdminDots();
-      closeAdminPin();
-      setMode('admin');
-      return;
-    }
-    adminPinFails += 1;
-    var card = adminPinModal.querySelector('.modal-card');
-    card.classList.remove('shake');
-    void card.offsetWidth;
-    card.classList.add('shake');
-    var left = Math.max(0, 5 - adminPinFails);
-    adminPinCode = '';
-    renderAdminDots();
-    if (left) {
-      setAdminPinMsg('PIN이 맞지 않습니다. ' + left + '번 더 시도할 수 있습니다.', true);
-    } else {
-      setAdminPinMsg('PIN을 5번 틀렸습니다. 잠시 후 다시 시도해 주세요.', true);
-      setTimeout(function () { adminPinFails = 0; closeAdminPin(); }, 1100);
-    }
+      if (res && res.error === 'too_many') {
+        setAdminPinMsg('시도가 너무 많습니다. 10분 뒤에 다시 시도해 주세요.', true);
+        setTimeout(closeAdminPin, 1400);
+        return;
+      }
+      if (left) {
+        setAdminPinMsg('PIN이 맞지 않습니다. ' + left + '번 더 시도할 수 있습니다.', true);
+      } else {
+        setAdminPinMsg('PIN을 5번 틀렸습니다. 잠시 후 다시 시도해 주세요.', true);
+        setTimeout(function () { adminPinFails = 0; closeAdminPin(); }, 1100);
+      }
+    }).catch(function (e) {
+      adminPinCode = '';
+      renderAdminDots();
+      setAdminPinMsg('서버에 연결하지 못했습니다. 인터넷을 확인해 주세요.', true);
+    });
   }
   adminKeypad.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-key]');
@@ -4556,6 +5149,7 @@ body.cash-active .mobile-tally{display:flex}
     setPin.value = '';
     setAdminPin.value = '';
     renderMode();
+    fillAlarmCard();
     settingsModal.hidden = false;
     document.body.style.overflow = 'hidden';
   }
@@ -4584,6 +5178,7 @@ body.cash-active .mobile-tally{display:flex}
     toast(settings.me ? '이름을 저장했습니다.' : '이름을 비웠습니다.');
   });
 
+  /* 포털 PIN 변경 — 서버 DB의 해시를 바로 바꿉니다(3기기 공통) */
   setPin.addEventListener('change', function () {
     var v = setPin.value.replace(/[^\d]/g, '');
     if (v.length !== 4) {
@@ -4591,10 +5186,30 @@ body.cash-active .mobile-tally{display:flex}
       setPin.value = '';
       return;
     }
-    settings.pin = v;
-    saveSettings();
-    setPin.value = '';
-    toast('PIN을 변경했습니다.');
+    var cur = session.get(ADMIN_PIN_KEY);
+    if (!isAdmin() || !cur) {
+      setPin.value = '';
+      toast('포털 PIN은 관리자 모드에서만 바꿀 수 있습니다. 상단 배지에서 전환하세요.');
+      return;
+    }
+    setPin.disabled = true;
+    cloudRpc('update_portal_pins', { p_current_admin_pin: cur, p_new_portal_pin: v, p_new_admin_pin: null })
+      .then(function (res) {
+        setPin.disabled = false;
+        setPin.value = '';
+        if (res && res.ok) {
+          toast('포털 PIN을 바꿨습니다. 카운터·조제실·폰 모두 다음 잠금 해제부터 새 PIN을 씁니다.');
+        } else if (res && res.error === 'bad_admin_pin') {
+          toast('관리자 인증이 만료되었습니다. 관리자 모드를 다시 열어 주세요.');
+        } else {
+          toast('PIN을 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+      })
+      .catch(function () {
+        setPin.disabled = false;
+        setPin.value = '';
+        toast('서버에 연결하지 못해 PIN을 바꾸지 못했습니다.');
+      });
   });
 
   setAdminPin.addEventListener('change', function () {
@@ -4609,15 +5224,36 @@ body.cash-active .mobile-tally{display:flex}
       setAdminPin.value = '';
       return;
     }
-    settings.adminPin = v;
-    saveSettings();
-    setAdminPin.value = '';
-    toast('관리자 2차 PIN을 변경했습니다.');
+    var cur = session.get(ADMIN_PIN_KEY);
+    if (!cur) {
+      setAdminPin.value = '';
+      toast('관리자 모드를 다시 열고 시도해 주세요.');
+      return;
+    }
+    setAdminPin.disabled = true;
+    cloudRpc('update_portal_pins', { p_current_admin_pin: cur, p_new_portal_pin: null, p_new_admin_pin: v })
+      .then(function (res) {
+        setAdminPin.disabled = false;
+        setAdminPin.value = '';
+        if (res && res.ok) {
+          session.set(ADMIN_PIN_KEY, v);
+          toast('관리자 2차 PIN을 바꿨습니다. 3기기 모두 새 PIN으로 관리자 모드를 엽니다.');
+        } else if (res && res.error === 'bad_admin_pin') {
+          toast('관리자 인증이 만료되었습니다. 관리자 모드를 다시 열어 주세요.');
+        } else {
+          toast('관리자 PIN을 바꾸지 못했습니다.');
+        }
+      })
+      .catch(function () {
+        setAdminPin.disabled = false;
+        setAdminPin.value = '';
+        toast('서버에 연결하지 못해 관리자 PIN을 바꾸지 못했습니다.');
+      });
   });
 
   document.getElementById('btnReset').addEventListener('click', function () {
-    if (!window.confirm('공지·시제 기록·설정을 모두 지우고 처음 상태로 돌립니다.\n계속할까요?')) return;
-    [KEYS.notices, KEYS.records, KEYS.orders, KEYS.history, KEYS.settings, KEYS.draft, KEYS.unlock, KEYS.tab].forEach(function (k) { store.remove(k); });
+    if (!window.confirm('이 브라우저에 저장된 화면 사본과 설정을 지웁니다.\n서버에 저장된 공지·주문·시재(3기기 공통)는 그대로 남습니다. 계속할까요?')) return;
+    [KEYS.notices, KEYS.records, KEYS.orders, KEYS.history, KEYS.settings, KEYS.draft, KEYS.unlock, KEYS.tab, CLOUD_CACHE_KEY].forEach(function (k) { store.remove(k); });
     session.remove(KEYS.session);
     location.reload();
   });
@@ -4626,6 +5262,24 @@ body.cash-active .mobile-tally{display:flex}
     if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
     if (e.key === 'Escape' && !settingsModal.hidden) closeSettings();
   });
+
+  /* --- ntfy 알람 카드 버튼 --- */
+  (function wireAlarmCard() {
+    var btnCopy = document.getElementById('btnCopyTopic');
+    var btnTest = document.getElementById('btnSendTestPush');
+    if (btnCopy) btnCopy.addEventListener('click', function () {
+      if (!CLOUD.topic) { toast('로그인한 뒤에 토픽을 복사할 수 있습니다.'); return; }
+      var done = function () { toast('토픽을 복사했습니다. ntfy 앱 구독 칸에 붙여넣으세요.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(CLOUD.topic).then(done, function () { toast('복사가 막혔습니다. 코드를 길게 눌러 직접 복사해 주세요.'); });
+      } else {
+        toast('이 브라우저에서는 자동 복사가 안 됩니다. 코드를 길게 눌러 직접 복사해 주세요.');
+      }
+    });
+    if (btnTest) btnTest.addEventListener('click', sendTestPush);
+    /* 모바일 브라우저는 사용자 제스처 뒤에야 소리를 낼 수 있습니다 */
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+  })();
 
   /* =========================================================
      초기화
@@ -4657,13 +5311,33 @@ body.cash-active .mobile-tally{display:flex}
   var lastTab = session.get(KEYS.tab);
   switchTab(VIEWS[lastTab] ? lastTab : 'board', true);
 
+  applyStoreName();
+  setCloudBadge('connecting');
+
   if (shouldShowLock()) {
     showLock();
+    /* 잠금 화면에서도 익명 세션은 미리 받아 둡니다 (로그인 속도) */
+    cloudEnsureSession().catch(function () {});
   } else {
+    /* 이 기기에서는 이미 PIN을 통과한 적이 있음 → 서버 세션으로 바로 이어갑니다 */
     app.hidden = false;
     lockScreen.hidden = true;
     document.body.classList.remove('is-locked');
+    cloudResume().then(function (ok) {
+      if (ok) return;
+      /* 서버 쪽 기기 인증이 끝났으면(만료·초기화) 다시 PIN을 묻습니다 */
+      if (CLOUD.lastError && !navigator.onLine) return;
+      store.remove(KEYS.unlock);
+      session.remove(KEYS.session);
+      showLock();
+      setPinMessage('이 기기의 서버 인증이 만료되었습니다. PIN을 다시 입력해 주세요.', true);
+    });
   }
+
+  window.addEventListener('online', function () {
+    if (!CLOUD.ok) return;
+    cloudResume().then(function (ok) { if (ok) toast('🟢 서버에 다시 연결했습니다.'); });
+  });
 })();
 </script>
 
